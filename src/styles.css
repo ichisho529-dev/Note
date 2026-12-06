@@ -44,7 +44,7 @@
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; background: var(--bg); color: var(--ink); }
+html, body { margin: 0; background: var(--bg); color: var(--ink); touch-action: manipulation; -webkit-text-size-adjust: 100%; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
   font-size: 16px;
@@ -53,7 +53,7 @@ body {
   font-feature-settings: 'palt';
 }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-input, textarea, select { font: inherit; color: inherit; }
+input, textarea, select { font: inherit; color: inherit; font-size: max(16px, 1em); }
 a { color: inherit; }
 svg { display: block; }
 
@@ -213,7 +213,7 @@ main { max-width: 640px; margin: 0 auto; padding-bottom: calc(var(--tabbar-h) + 
 .cand-when label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--sub); }
 .cand-when input, .cand-when select {
   height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
-  font-size: 15px; min-width: 110px; -webkit-appearance: none; appearance: none;
+  font-size: 16px; min-width: 110px; -webkit-appearance: none; appearance: none;
 }
 .cand-notes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .cand-quote { margin: 12px 0 0; padding: 2px 0 2px 12px; border-left: 2px solid var(--line); color: var(--sub); font-size: 13.5px; }
@@ -227,10 +227,13 @@ main { max-width: 640px; margin: 0 auto; padding-bottom: calc(var(--tabbar-h) + 
 .ignored-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; color: var(--faint); font-size: 14px; border-bottom: 1px solid var(--line); }
 
 /* ---------- Growth ---------- */
-.dots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+.cal-wd { text-align: center; font-size: 11px; color: var(--faint); }
+.dot.today { border: 1.6px solid var(--ink); }
+.dot.future { border-style: dashed; opacity: .4; }
 .dot { aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
 .dot.on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
-.dot-day { font-size: 11px; color: inherit; opacity: .8; }
+.dot-day { font-size: 11px; letter-spacing: -.02em; color: inherit; opacity: .8; }
 .dot:not(.on) .dot-day { color: var(--faint); }
 .bars { display: flex; flex-direction: column; gap: 14px; }
 .bar-row { display: grid; grid-template-columns: 104px 1fr 40px; align-items: center; gap: 10px; }

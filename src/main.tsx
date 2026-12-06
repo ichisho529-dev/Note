@@ -14,3 +14,8 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 if (window.matchMedia('(display-mode: standalone)').matches) {
   navigator.storage?.persist?.().catch(() => {});
 }
+
+// アプリのように使うため、ピンチでの拡大を止める（iPhone の Safari は user-scalable=no を無視するため）
+for (const ev of ['gesturestart', 'gesturechange']) {
+  document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+}
