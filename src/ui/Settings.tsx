@@ -23,7 +23,7 @@ export function Settings() {
     const file = new File([JSON.stringify(data, null, 1)], name, { type: 'application/json' });
     try {
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: '魔法のノート バックアップ' });
+        await navigator.share({ files: [file], title: 'つづり バックアップ' });
       } else {
         const a = document.createElement('a');
         a.href = URL.createObjectURL(file);
@@ -143,7 +143,7 @@ export function Settings() {
         </button>
       </Section>
 
-      <p class="version">魔法のノート v{__APP_VERSION__} ・ データはこの端末の中だけに保存されます</p>
+      <p class="version">つづり v{__APP_VERSION__} ・ データはこの端末の中だけに保存されます</p>
     </div>
   );
 }

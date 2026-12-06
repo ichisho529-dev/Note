@@ -174,20 +174,40 @@ const DATE_RULES: Array<[RegExp, DateRule]> = [
 ];
 
 function findDate(text: string, now: Date, ws: WeekStart): DateHit | null {
-  let best: DateHit | null = null;
+  const hits: DateHit[] = [];
   for (const [re, rule] of DATE_RULES) {
     re.lastIndex = 0;
     let m: RegExpExecArray | null;
     while ((m = re.exec(text))) {
       if (m[0].length === 0) { re.lastIndex++; continue; }
       const r = rule(m, now, ws);
-      if (!r) continue;
-      const hit = { ...r, index: m.index, length: m[0].length };
-      if (!best || hit.index < best.index || (hit.index === best.index && hit.length > best.length)) best = hit;
-      break; // 各ルールは最初の一致だけ見る
+      if (r) hits.push({ ...r, index: m.index, length: m[0].length });
     }
   }
-  return best;
+  if (!hits.length) return null;
+  // 同じ場所から始まるものは長い方（「12月」より「12月15日」）、重なるものは前の方
+  hits.sort((a, b) => a.index - b.index || b.length - a.length);
+  const uniq: DateHit[] = [];
+  for (const h of hits) {
+    const last = uniq[uniq.length - 1];
+    if (last && h.index < last.index + last.length) continue;
+    uniq.push(h);
+  }
+  // 日記の「今日は」「昨日も」は話題の前置き。ほかに日付があればそちらを使う
+  const topical = (h: DateHit) => /^(今日|本日|昨日|きのう|一昨日|おととい|今朝)$/.test(text.substr(h.index, h.length)) && /^[はも]/.test(text.slice(h.index + h.length));
+  const candidates = uniq.length > 1 && uniq.some((h) => !topical(h)) ? uniq.filter((h) => !topical(h)) : uniq;
+  // 時刻のすぐ前にある日付を優先（「今日は…明日10時に会議」→ 明日）
+  TIME_RE.lastIndex = 0;
+  const tm = TIME_RE.exec(text);
+  if (tm && candidates.length > 1) {
+    const timeAt = tm.index + (/^\s*/.exec(tm[0])?.[0].length ?? 0);
+    const near = candidates
+      .map((h) => ({ h, gap: timeAt - (h.index + h.length) }))
+      .filter((x) => x.gap >= 0 && x.gap <= 4)
+      .sort((a, b) => a.gap - b.gap)[0];
+    if (near) return near.h;
+  }
+  return candidates[0];
 }
 
 // ---------- 時刻 ----------

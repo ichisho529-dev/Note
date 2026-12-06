@@ -4,8 +4,9 @@ import { CATEGORY_LABEL } from '../pipeline/dictionary';
 import { parseQuery, search } from '../search';
 import { Empty, NoteCard, Section } from './components';
 import { useLive } from './hooks';
+import { Browse } from './Browse';
 
-const EXAMPLES = ['先月の田中さん', '去年の夏 カフェ', '今週の予定', 'アイデア', '健康'];
+const EXAMPLES = ['先月の田中さん', '去年の夏 カフェ', '今週の予定', '日記', 'アイデア'];
 
 export function Search() {
   const [q, setQ] = useState(() => sessionStorage.getItem('magicnote.q') ?? '');
@@ -28,7 +29,7 @@ export function Search() {
           ref={ref}
           type="search"
           value={q}
-          placeholder="話し言葉でOK（例: 先月の田中さん）"
+          placeholder="ことばで探す（例: 先月の田中さん）"
           onInput={(e) => setQ(e.currentTarget.value)}
         />
       </div>
@@ -43,15 +44,18 @@ export function Search() {
         </div>
       )}
       {!q.trim() ? (
-        <Section title="こんな探し方ができます">
-          <div class="chips">
-            {EXAMPLES.map((e) => (
-              <button class="chip" onClick={() => setQ(e)}>
-                {e}
-              </button>
-            ))}
-          </div>
-        </Section>
+        <>
+          <Section title="こんな探し方ができます">
+            <div class="chips">
+              {EXAMPLES.map((e) => (
+                <button class="chip" onClick={() => setQ(e)}>
+                  {e}
+                </button>
+              ))}
+            </div>
+          </Section>
+          <Browse route={[]} embedded />
+        </>
       ) : (
         <Section title="見つかったメモ" count={hits.length}>
           {hits.length ? (

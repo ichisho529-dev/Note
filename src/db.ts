@@ -1,5 +1,7 @@
 import Dexie, { type Table } from 'dexie';
 import { analyze, type Analysis, type ItemKind, type PlannedItem } from './pipeline/analyze';
+import { normalize } from './pipeline/normalize';
+import { parseDate } from './pipeline/dateParserJa';
 import type { Category } from './pipeline/dictionary';
 import { getSettings } from './settings';
 
@@ -232,6 +234,26 @@ export async function togglePin(id: string): Promise<void> {
 
 export const updateItem = (id: string, patch: Partial<Item>) => db.items.update(id, patch);
 
+/** 「今度」などで日にちが決まらなかったメモに、あとから日にちを決めて予定にする（本文は変えない） */
+export async function scheduleVague(noteId: string, hint: string): Promise<Item | null> {
+  const note = await db.notes.get(noteId);
+  if (!note) return null;
+  const a = await runAnalysis(`${note.rawText}\n${hint}`);
+  const title = (note.title.replace(note.vague ?? '', '').trim() || note.title).slice(0, 30);
+  let p = a.items.find((i) => i.kind !== 'shopping' && (i.start || i.due));
+  if (!p) {
+    const d = parseDate(normalize(hint), { weekStart: getSettings().weekStart });
+    if (!d) return null;
+    p = { kind: 'event', title, start: d.start, allDay: !d.hasTime, alarms: d.hasTime ? [60] : [-540], confidence: 1 };
+  } else {
+    p = { ...p, title };
+  }
+  const item = toItem(noteId, p, true)!;
+  await db.items.add(item);
+  await db.notes.update(noteId, { vague: null });
+  return item;
+}
+
 /** メモからタスクを手で作る（期限なし） */
 export async function addManualItem(noteId: string, kind: ItemKind, title: string): Promise<void> {
   const item = toItem(noteId, { kind, title, allDay: true, alarms: [], confidence: 1 }, true);
@@ -265,7 +287,7 @@ export async function exportAll(): Promise<Backup> {
 }
 
 export async function importAll(data: Backup): Promise<number> {
-  if (data.app !== 'magicnote' || !Array.isArray(data.notes)) throw new Error('魔法のノートのバックアップではありません');
+  if (data.app !== 'magicnote' || !Array.isArray(data.notes)) throw new Error('つづりのバックアップではありません');
   await db.transaction('rw', db.notes, db.items, db.words, async () => {
     await db.notes.bulkPut(data.notes);
     await db.items.bulkPut(data.items ?? []);

@@ -53,7 +53,7 @@ export function NoteCard({ note, items = [] }: { note: Note; items?: Item[] }) {
 const KIND_ICON = { event: '📅', task: '☑️', shopping: '🛒' } as const;
 const KIND_LABEL = { event: '予定', task: 'タスク', shopping: '買い物' } as const;
 
-export function ItemRow({ item, showNoteLink = true }: { item: Item; showNoteLink?: boolean }) {
+export function ItemRow({ item, showNoteLink = true, compact = false }: { item: Item; showNoteLink?: boolean; compact?: boolean }) {
   const done = item.status === 'done';
   const canCheck = item.kind !== 'event' && item.status !== 'suggested';
   const hasDate = (item.start ?? item.due) !== undefined;
@@ -70,7 +70,7 @@ export function ItemRow({ item, showNoteLink = true }: { item: Item; showNoteLin
   };
 
   return (
-    <div class={`item-row ${done ? 'done' : ''} ${item.status === 'suggested' ? 'suggested' : ''}`}>
+    <div class={`item-row ${compact ? 'compact' : ''} ${done ? 'done' : ''} ${item.status === 'suggested' ? 'suggested' : ''}`} onClick={(e) => compact && e.stopPropagation()}>
       {canCheck ? (
         <button class={`check ${done ? 'on' : ''}`} onClick={toggleDone} aria-label={done ? '未完了に戻す' : '完了にする'}>
           {done ? '✓' : ''}
@@ -90,8 +90,8 @@ export function ItemRow({ item, showNoteLink = true }: { item: Item; showNoteLin
             <button class="btn small ghost" onClick={dismiss}>いらない</button>
           </>
         )}
-        {item.status === 'active' && hasDate && item.kind !== 'shopping' && !done && <SendButtons item={item} />}
-        {item.status === 'active' && item.auto && !item.acknowledged && (
+        {item.status === 'active' && hasDate && item.kind !== 'shopping' && !done && <SendButtons item={item} onDismiss={dismiss} />}
+        {item.status === 'active' && item.auto && !item.acknowledged && !(hasDate && item.kind !== 'shopping') && (
           <button class="btn small ghost" onClick={dismiss}>取り消す</button>
         )}
       </div>
@@ -108,7 +108,7 @@ export function Chip(props: { active?: boolean; onClick?: () => void; children: 
 }
 
 /** iPhone のカレンダー・リマインダー・アラームに送るボタン */
-export function SendButtons({ item }: { item: Item }) {
+export function SendButtons({ item, onDismiss }: { item: Item; onDismiss?: () => void }) {
   const [open, setOpen] = useState(false);
   const primary = defaultTarget(item);
   const sent = item.sentTo ?? [];
@@ -143,6 +143,9 @@ export function SendButtons({ item }: { item: Item }) {
             </button>
           ))}
           <button onClick={share}>📄 ファイル(.ics)で共有</button>
+          {onDismiss && (
+            <button onClick={() => { setOpen(false); onDismiss(); }}>🗑 予定にしない（取り消す）</button>
+          )}
         </span>
       )}
     </span>

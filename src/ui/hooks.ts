@@ -52,7 +52,7 @@ let seq = 0;
 
 export function toast(message: string, action?: Toast['action'], ms = 4500) {
   const t = { id: ++seq, message, action };
-  toasts = [...toasts, t];
+  toasts = [...toasts, t].slice(-2);
   listeners.forEach((l) => l(toasts));
   setTimeout(() => dismissToast(t.id), ms);
 }

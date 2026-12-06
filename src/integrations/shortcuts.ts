@@ -9,11 +9,9 @@ import { nextOccurrence } from '../pipeline/recurrence';
 
 export type Target = 'calendar' | 'reminder' | 'alarm';
 
-export const SHORTCUT_NAME: Record<Target, string> = {
-  calendar: '魔法のノート予定',
-  reminder: '魔法のノートリマインダー',
-  alarm: '魔法のノートアラーム',
-};
+const SUFFIX: Record<Target, string> = { calendar: '予定', reminder: 'リマインダー', alarm: 'アラーム' };
+/** 例: 「つづり予定」 */
+export const shortcutName = (target: Target, prefix = getSettings().shortcutPrefix) => `${prefix}${SUFFIX[target]}`;
 
 export const TARGET_LABEL: Record<Target, string> = {
   calendar: '📅 カレンダー',
@@ -86,7 +84,7 @@ export function buildPayload(item: Item, rawText: string, now = new Date()): Pay
   const notes = [
     item.recurrence ? `繰り返し: ${describeRecurrence(item.recurrence)}` : '',
     rawText && rawText !== item.title ? rawText : '',
-    '（魔法のノートより）',
+    '（つづりより）',
   ]
     .filter(Boolean)
     .join('\n');
@@ -94,7 +92,7 @@ export function buildPayload(item: Item, rawText: string, now = new Date()): Pay
 }
 
 export function shortcutUrl(target: Target, payload: Payload): string {
-  return `shortcuts://run-shortcut?name=${encodeURIComponent(SHORTCUT_NAME[target])}&input=text&text=${encodeURIComponent(JSON.stringify(payload))}`;
+  return `shortcuts://run-shortcut?name=${encodeURIComponent(shortcutName(target))}&input=text&text=${encodeURIComponent(JSON.stringify(payload))}`;
 }
 
 export const isReady = (target: Target) => getSettings().shortcuts[target];
@@ -118,7 +116,7 @@ export function testUrl(target: Target): string {
   const start = new Date(now.getTime() + 2 * 60 * 60000);
   start.setMinutes(0, 0, 0);
   return shortcutUrl(target, {
-    title: '魔法のノート テスト',
+    title: 'つづり テスト',
     start: fmt(start),
     end: fmt(new Date(start.getTime() + 30 * 60000)),
     remind: fmt(start),

@@ -1,4 +1,4 @@
-import { Home } from './Home';
+import { Journal } from './Journal';
 import { Today } from './Today';
 import { Browse } from './Browse';
 import { Search } from './Search';
@@ -8,10 +8,9 @@ import { LinkGuide } from './LinkGuide';
 import { dismissToast, go, useAsk, useRoute, useToasts } from './hooks';
 
 const TABS = [
-  ['', '✏️', 'ノート'],
-  ['today', '📅', '今日'],
-  ['browse', '🗂', '整理'],
-  ['search', '🔍', '検索'],
+  ['', '📖', 'つづる'],
+  ['today', '📅', '予定'],
+  ['search', '🔍', 'さがす'],
 ] as const;
 
 export function App() {
@@ -27,15 +26,15 @@ export function App() {
     case 'search': page = <Search />; break;
     case 'note': page = <NoteDetail id={route[1]} />; break;
     case 'settings': page = route[1] === 'link' ? <LinkGuide /> : <Settings />; break;
-    default: page = <Home focus={top === 'new'} />;
+    default: page = <Journal focus={top === 'new'} />;
   }
-  const activeTab = top === 'new' || top === 'note' ? '' : top;
+  const activeTab = top === 'new' || top === 'note' ? '' : top === 'browse' ? 'search' : top;
 
   return (
     <>
       <header class="app-header">
         <h1 onClick={() => go('')}>
-          魔法のノート<span class="sparkle">✨</span>
+          つづり
         </h1>
         <button class={`icon-btn ${top === 'settings' ? 'on' : ''}`} onClick={() => go('settings')} aria-label="設定">
           ⚙️

@@ -50,3 +50,25 @@ describe('やること', () => {
     expect(r.tags).toContain('健康');
   });
 });
+
+describe('日記の中の予定', () => {
+  it('文章の中から予定を拾う', () => {
+    const r = a('来週火曜15時に歯医者、ちょっと憂うつ。');
+    expect(r.items[0]?.kind).toBe('event');
+    expect(r.items[0]?.title).toBe('歯医者');
+  });
+  it('日記 + 明日の会議', () => {
+    const r = a('今日はカフェで本を読んだ。楽しかった。明日10時に会議があるから早く寝る');
+    expect(r.category).toBe('journal');
+    expect(r.items[0]?.kind).toBe('event');
+    expect(r.items[0]?.title).toBe('会議');
+    expect(r.items[0]?.start?.getHours()).toBe(10);
+  });
+  it('「今日は楽しかった」は予定にしない', () => expect(a('今日は楽しかった').items).toEqual([]));
+  it('「明日は雨らしい」は予定にしない', () => expect(a('明日は雨らしい').items).toEqual([]));
+  it('日記の中の期限', () => {
+    const r = a('疲れたけど、レポートを金曜までに出さないと');
+    expect(r.items[0]?.kind).toBe('task');
+  });
+  it('起きる', () => expect(a('明日6時 起きる').items[0]?.title).toBe('起きる'));
+});

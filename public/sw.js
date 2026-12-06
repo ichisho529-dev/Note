@@ -1,4 +1,4 @@
-// 魔法のノート Service Worker
+// つづり Service Worker
 // - オフラインでも開けるように、アプリのファイルをキャッシュする
 const APP_CACHE = 'magicnote-app-v2';
 

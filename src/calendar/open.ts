@@ -22,7 +22,7 @@ function itemToIcs(item: Item, description: string): string {
  */
 export async function shareIcs(item: Item): Promise<void> {
   const note = await db.notes.get(item.noteId);
-  const ics = itemToIcs(item, note ? `魔法のノートより:\n${note.rawText}` : '魔法のノートより');
+  const ics = itemToIcs(item, note ? `つづりより:\n${note.rawText}` : 'つづりより');
   const name = `${item.title.replace(/[\\/:*?"<>|]/g, '').slice(0, 20) || 'event'}.ics`;
   const file = new File([ics], name, { type: 'text/calendar' });
   if (navigator.canShare?.({ files: [file] })) {

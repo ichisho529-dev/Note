@@ -10,6 +10,8 @@ export interface Settings {
   shortcuts: { calendar: boolean; reminder: boolean; alarm: boolean };
   /** 記録したら、そのまま iPhone のカレンダー/リマインダー/アラームに登録する */
   autoSend: boolean;
+  /** 連携ショートカットの名前の頭（以前作った人は「魔法のノート」のまま使える） */
+  shortcutPrefix: 'つづり' | '魔法のノート';
 }
 
 const KEY = 'magicnote.settings';
@@ -19,11 +21,15 @@ const DEFAULTS: Settings = {
   lastBackupAt: null,
   shortcuts: { calendar: false, reminder: false, alarm: false },
   autoSend: true,
+  shortcutPrefix: 'つづり',
 };
 
 export function getSettings(): Settings {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>;
+    // 名前変更前にショートカットを作っていた人は、旧名のまま動くようにする
+    if (!saved.shortcutPrefix && saved.shortcuts && Object.values(saved.shortcuts).some(Boolean)) saved.shortcutPrefix = '魔法のノート';
+    return { ...DEFAULTS, ...saved };
   } catch {
     return DEFAULTS;
   }

@@ -12,6 +12,7 @@
   --ok: #2f8a5b;
   --radius: 14px;
   --tabbar-h: 58px;
+  --serif: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -51,7 +52,7 @@ a { color: var(--accent); }
   background: color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
 }
-.app-header h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: .02em; cursor: pointer; }
+.app-header h1 { margin: 0; font-family: var(--serif); font-size: 22px; font-weight: 700; letter-spacing: .12em; cursor: pointer; }
 .sparkle { margin-left: 4px; }
 .icon-btn { font-size: 20px; width: 40px; height: 40px; border-radius: 50%; }
 .icon-btn.on { background: var(--accent-soft); }
@@ -61,7 +62,7 @@ main { max-width: 680px; margin: 0 auto; padding-bottom: calc(var(--tabbar-h) + 
 
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(3, 1fr);
   height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
   background: color-mix(in srgb, var(--paper) 92%, transparent);
@@ -263,3 +264,36 @@ main { max-width: 680px; margin: 0 auto; padding-bottom: calc(var(--tabbar-h) + 
 .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
 .btn.danger-fill { background: var(--danger); color: #fff; }
 @keyframes fade { from { opacity: 0; } }
+
+/* ---------- ジャーナル ---------- */
+.today-head { display: flex; align-items: flex-end; justify-content: space-between; margin: 4px 2px 12px; gap: 8px; }
+.today-date { font-family: var(--serif); font-size: 28px; font-weight: 700; letter-spacing: .04em; line-height: 1.1; }
+.today-date span { font-size: 14px; color: var(--sub); margin-left: 8px; letter-spacing: .1em; }
+.today-sum { font-size: 13px; color: var(--accent); font-weight: 700; padding: 6px 10px; border-radius: 999px; background: var(--accent-soft); white-space: nowrap; }
+.composer-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.composer-hint { font-size: 12px; color: var(--sub); }
+.day { margin-top: 26px; }
+.day-head {
+  font-family: var(--serif); font-size: 16px; font-weight: 700; letter-spacing: .06em; margin: 0 0 6px;
+  padding-bottom: 6px; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 8px;
+}
+.day-head span { font-size: 12px; color: var(--accent); font-family: inherit; letter-spacing: .1em; }
+.entry { display: grid; grid-template-columns: 44px 1fr; gap: 6px; padding: 12px 0; border-bottom: 1px dashed var(--line); }
+.entry:last-child { border-bottom: 0; }
+.entry time { font-size: 12px; color: var(--sub); padding-top: 4px; font-variant-numeric: tabular-nums; }
+.entry-body { min-width: 0; }
+.entry-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16.5px; line-height: 1.8; cursor: pointer; }
+.entry.fresh { animation: glow 1.6s ease-out; border-radius: 12px; }
+@keyframes glow { 0% { background: var(--gold-soft); } 100% { background: transparent; } }
+.entry-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; font-size: 12px; }
+.entry-meta a { text-decoration: none; }
+.entry-shop { margin-top: 6px; font-size: 13px; color: var(--sub); background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; cursor: pointer; }
+.item-row.compact { margin: 8px 0 0; padding: 8px 10px; background: var(--accent-soft); border-color: transparent; border-radius: 12px; }
+.item-row.compact.suggested { background: transparent; border: 1px dashed var(--accent); }
+.item-row.compact .item-title { font-size: 14px; }
+.item-row.compact .item-when { font-size: 12px; }
+.item-row.compact .item-icon { font-size: 16px; width: 20px; }
+.vague { margin-top: 8px; padding: 8px 10px; border: 1px dashed var(--gold); border-radius: 12px; }
+.vague .chips { margin-top: 4px; }
+.chip.small { padding: 4px 10px; font-size: 13px; }
+.more-days { display: block; margin: 20px auto 0; }

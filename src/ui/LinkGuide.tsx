@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { SHORTCUT_NAME, testUrl, type Target } from '../integrations/shortcuts';
+import { shortcutName, testUrl, type Target } from '../integrations/shortcuts';
 import { saveSettings } from '../settings';
 import { Section } from './components';
 import { go, toast, useSettings } from './hooks';
@@ -60,8 +60,8 @@ function Guide({ target }: { target: Target }) {
         <li>
           一番上の名前をタップ → <kbd>名称変更</kbd> → 次の名前に（一字一句同じに）
           <div class="name">
-            <code>{SHORTCUT_NAME[target]}</code>
-            <button class="btn small" onClick={() => navigator.clipboard.writeText(SHORTCUT_NAME[target]).then(() => toast('名前をコピーしました'))}>
+            <code>{shortcutName(target, s.shortcutPrefix)}</code>
+            <button class="btn small" onClick={() => navigator.clipboard.writeText(shortcutName(target, s.shortcutPrefix)).then(() => toast('名前をコピーしました'))}>
               コピー
             </button>
           </div>
@@ -94,7 +94,7 @@ function Guide({ target }: { target: Target }) {
         )}
       </div>
       <p class="help" style="margin-top:8px">
-        テストで「魔法のノート テスト」が登録されたら成功です（確認したら消してください）。初回は「アクセスを許可」と聞かれるので許可してください。
+        テストで「つづり テスト」が登録されたら成功です（確認したら消してください）。初回は「アクセスを許可」と聞かれるので許可してください。
       </p>
     </div>
   );
@@ -114,6 +114,14 @@ export function LinkGuide() {
         <p class="help">登録したあとは、左上の「◀」でこのアプリに戻れます。</p>
       </Section>
 
+      {s.shortcutPrefix === '魔法のノート' && (
+        <div class="banner">
+          以前の名前（「魔法のノート予定」など）のショートカットをそのまま使っています。新しい名前にしたい場合は、ショートカットアプリで3つの名前の「魔法のノート」を「つづり」に変えてから、
+          <button class="btn small" style="margin-left:4px" onClick={() => saveSettings({ shortcutPrefix: 'つづり' })}>
+            新しい名前に切り替え
+          </button>
+        </div>
+      )}
       <Guide target="calendar" />
       <Guide target="reminder" />
       <Guide target="alarm" />

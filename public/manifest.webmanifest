@@ -1,7 +1,7 @@
 {
-  "name": "魔法のノート",
-  "short_name": "魔法のノート",
-  "description": "一行書くだけで、分類・予定化・リマインドを自動で行うメモ",
+  "name": "つづり",
+  "short_name": "つづり",
+  "description": "日々を綴るジャーナル。書いた予定は iPhone のカレンダー・リマインダー・アラームへ",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

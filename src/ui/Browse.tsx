@@ -5,7 +5,7 @@ import { go, useLive } from './hooks';
 
 const ORDER: Category[] = ['event', 'task', 'shopping', 'idea', 'journal', 'money', 'reference', 'other'];
 
-export function Browse({ route }: { route: string[] }) {
+export function Browse({ route, embedded = false }: { route: string[]; embedded?: boolean }) {
   const notes = useLive(() => db.notes.orderBy('createdAt').reverse().toArray(), [], [] as Note[]);
   const items = useLive(() => db.items.toArray(), [], [] as Item[]);
   const itemsByNote = new Map<string, Item[]>();
@@ -20,7 +20,7 @@ export function Browse({ route }: { route: string[] }) {
       kind === 'category' ? `${CATEGORY_ICON[value as Category]} ${CATEGORY_LABEL[value as Category]}` : kind === 'tag' ? `#${value}` : kind === 'person' ? `👤 ${value}` : '📌 ピン留め';
     return (
       <div class="page">
-        <button class="back" onClick={() => go('browse')}>‹ 整理</button>
+        <button class="back" onClick={() => go('search')}>‹ さがす</button>
         <Section title={title} count={filtered.length}>
           {filtered.length ? (
             <div class="note-list">
@@ -46,8 +46,8 @@ export function Browse({ route }: { route: string[] }) {
   const pinned = notes.filter((n) => n.pinned).length;
 
   return (
-    <div class="page">
-      <Section title="分類">
+    <div class={embedded ? '' : 'page'}>
+      <Section title="種類">
         <div class="cat-grid">
           {ORDER.map((c) => (
             <button class="cat-tile" onClick={() => go(`browse/category/${c}`)}>

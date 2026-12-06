@@ -91,6 +91,7 @@ function classify(text: string, date: ParsedDate | null, opts: AnalyzeOptions, h
   for (const w of opts.learned ?? []) {
     if (w.category && text.includes(w.word)) score[w.category] += 2; // 学習した単語は強め
   }
+  const kw = { event: score.event, task: score.task };
 
   const list = looksLikeList(text);
   if (list) {
@@ -102,7 +103,9 @@ function classify(text: string, date: ParsedDate | null, opts: AnalyzeOptions, h
   if (hasUrl) score.reference += 2;
   if (hasAmount) score.money += 1;
 
-  if (date && !date.isPast) {
+  // 日時の言葉があっても「明日は雨らしい」のように予定らしさがなければ予定扱いしない
+  const planLike = !!date && (date.hasTime || date.isDue || !!date.recurrence || kw.event >= 1 || kw.task >= 1);
+  if (date && !date.isPast && planLike) {
     if (date.isDue) score.task += 2.5;
     if (date.hasTime) score.event += 1.5;
     score.event += 1;
@@ -112,6 +115,8 @@ function classify(text: string, date: ParsedDate | null, opts: AnalyzeOptions, h
   if (date?.isPast) score.journal += 1.5;
   // 過去形で終わる文は日記寄り
   if (/(た|だった|かった)[。!！]?$/.test(text) && !date?.isDue) score.journal += 1;
+  // いくつかの文で気持ちや出来事を書いていれば日記（予定が混ざっていても）
+  if (text.split(/[。！？!?\n]+/).filter((x) => x.trim()).length >= 2 && score.journal >= 2) score.journal += 2;
 
   // 予定と買い物は「買う予定」などで競合しやすいので、日時があれば予定/タスク寄りに
   if (score.shopping > 0 && date && !date.isPast) score.shopping -= 0.5;
@@ -122,7 +127,7 @@ function classify(text: string, date: ParsedDate | null, opts: AnalyzeOptions, h
   // 確信度: 1位の得点の大きさと2位との差から
   const margin = top[1] - second[1];
   const confidence = Math.max(0.2, Math.min(0.98, 0.35 + Math.min(top[1], 4) * 0.1 + Math.min(margin, 3) * 0.08 + (top[1] / total) * 0.15));
-  return { category: top[0], confidence: top[0] === 'other' ? 0.3 : confidence, list };
+  return { category: top[0], confidence: top[0] === 'other' ? 0.3 : confidence, list, kw };
 }
 
 function tagsFor(text: string, opts: AnalyzeOptions): string[] {
@@ -152,6 +157,33 @@ function makeTitle(text: string, date: ParsedDate | null): string {
     .trim();
   if (!t) t = firstLine.trim();
   return t.length > 40 ? t.slice(0, 40) + '…' : t;
+}
+
+/**
+ * 日記の文章の中から、日時を含む「ひとまとまり」を予定のタイトルにする。
+ * 「来週火曜15時に歯医者、ちょっと憂うつ」→「歯医者」
+ */
+export function planTitle(text: string, date: ParsedDate): string {
+  const MARK = '\u0000';
+  let marked = text;
+  for (const [a, b] of [...date.spans].sort((x, y) => y[0] - x[0])) marked = marked.slice(0, a) + MARK + marked.slice(b);
+  const sentences = marked.split(/[。！？!?\n]+/);
+  const sentence = sentences.find((x) => x.includes(MARK)) ?? sentences[0];
+  const clean = (x: string) =>
+    x
+      .replace(new RegExp(MARK, 'g'), ' ')
+      .replace(URL_RE, '')
+      .replace(/(が|は)?(ある|あります)(から|ので|けど|し)?.*$/, '')
+      .replace(/\s+/g, ' ')
+      .replace(/^[\sのにはでを、,:：]+|[\sのにでをは、,:：]+$/g, '')
+      .trim();
+  const segs = sentence.split(/[、,]/);
+  const i = Math.max(0, segs.findIndex((x) => x.includes(MARK)));
+  let t = clean(segs[i]);
+  if (t.length < 2 && segs[i + 1]) t = clean(segs[i] + segs[i + 1]);
+  if (t.length < 2) t = clean(sentence);
+  if (!t) t = makeTitle(text, date);
+  return t.length > 30 ? t.slice(0, 30) + '…' : t;
 }
 
 // ---------- 通知タイミング ----------
@@ -197,15 +229,31 @@ export function analyze(rawText: string, opts: AnalyzeOptions = {}): Analysis {
   if (date?.ambiguous) dateFactor = Math.min(dateFactor, 0.7);
 
   const items: PlannedItem[] = [];
-  if (category === 'shopping') {
+  // 日記などの文章に混ざった予定: 時刻・期限・予定/タスクの言葉があるときだけ拾う（「今日は楽しかった」は拾わない）
+  const planSignal = !!date && !date.isPast && (date.hasTime || date.isDue || !!date.recurrence || auto.kw.event >= 1 || auto.kw.task >= 1);
+  const embedded = !opts.forceCategory && planSignal && category !== 'event' && category !== 'task' && category !== 'shopping';
+  if (embedded && date) {
+    const kind: ItemKind = date.isDue || auto.kw.task > auto.kw.event ? 'task' : 'event';
+    const t = planTitle(normalized, date);
+    const conf = Math.min(0.9, 0.55 + 0.1 * Math.min(auto.kw.event + auto.kw.task, 2) + (date.hasTime ? 0.15 : 0) + (date.isDue ? 0.15 : 0)) * dateFactor;
+    items.push({
+      kind, title: t,
+      ...(kind === 'event'
+        ? { start: date.start, end: date.end ?? (date.hasTime ? new Date(date.start.getTime() + 60 * 60000) : undefined) }
+        : { due: date.start }),
+      allDay: !date.hasTime, recurrence: date.recurrence,
+      alarms: alarmsFor(kind, t, date.start, date.hasTime), confidence: conf,
+    });
+  } else if (category === 'shopping') {
     const words = (list ?? rest.split(/[\s、,・\n]+/))
       .map((w) => w.replace(/を?(買う|買っておく|買い物|購入)$/, '').trim())
       .filter((w) => w && !/^(買う|買い物|購入|を)$/.test(w));
     for (const w of words.length ? words : [title]) {
       items.push({ kind: 'shopping', title: w, allDay: true, alarms: [], confidence });
     }
-  } else if ((category === 'event' || category === 'task') && date && !date.isPast) {
+  } else if ((category === 'event' || category === 'task') && date && !date.isPast && (planSignal || !!opts.forceCategory)) {
     const kind: ItemKind = category === 'task' || (date.isDue && category !== 'event') ? 'task' : 'event';
+    const title = planTitle(normalized, date);
     if (kind === 'event') {
       const end = date.end ?? (date.hasTime ? new Date(date.start.getTime() + 60 * 60000) : undefined);
       items.push({
