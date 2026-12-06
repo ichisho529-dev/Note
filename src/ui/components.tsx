@@ -1,7 +1,9 @@
 import type { ComponentChildren } from 'preact';
 import { CATEGORY_ICON, CATEGORY_LABEL } from '../pipeline/dictionary';
 import { updateItem, type Item, type Note } from '../db';
-import { openInCalendar, saveIcsFile } from '../calendar/open';
+import { useState } from 'preact/hooks';
+import { shareIcs } from '../calendar/open';
+import { defaultTarget, isReady, sendTo, TARGET_LABEL, targetsFor, type Target } from '../integrations/shortcuts';
 import { ago, itemWhen } from './format';
 import { go, toast } from './hooks';
 
@@ -66,15 +68,6 @@ export function ItemRow({ item, showNoteLink = true }: { item: Item; showNoteLin
     await updateItem(item.id, { status: 'dismissed', acknowledged: true });
     toast('取り消しました', { label: '元に戻す', run: () => updateItem(item.id, prev) });
   };
-  const addToCalendar = async () => {
-    try {
-      await openInCalendar(item);
-    } catch (e) {
-      console.error(e);
-      toast('カレンダーを開けませんでした。ファイルとして保存します');
-      await saveIcsFile(item);
-    }
-  };
 
   return (
     <div class={`item-row ${done ? 'done' : ''} ${item.status === 'suggested' ? 'suggested' : ''}`}>
@@ -97,11 +90,7 @@ export function ItemRow({ item, showNoteLink = true }: { item: Item; showNoteLin
             <button class="btn small ghost" onClick={dismiss}>いらない</button>
           </>
         )}
-        {item.status === 'active' && hasDate && item.kind !== 'shopping' && !done && (
-          <button class={`btn small ${item.addedToCalendar ? 'ghost' : 'cal'}`} onClick={addToCalendar} title="iPhoneのカレンダーに追加（通知つき）">
-            {item.addedToCalendar ? '追加済み' : '📅 カレンダーへ'}
-          </button>
-        )}
+        {item.status === 'active' && hasDate && item.kind !== 'shopping' && !done && <SendButtons item={item} />}
         {item.status === 'active' && item.auto && !item.acknowledged && (
           <button class="btn small ghost" onClick={dismiss}>取り消す</button>
         )}
@@ -115,5 +104,47 @@ export function Chip(props: { active?: boolean; onClick?: () => void; children: 
     <button class={`chip ${props.active ? 'active' : ''}`} onClick={props.onClick}>
       {props.children}
     </button>
+  );
+}
+
+/** iPhone のカレンダー・リマインダー・アラームに送るボタン */
+export function SendButtons({ item }: { item: Item }) {
+  const [open, setOpen] = useState(false);
+  const primary = defaultTarget(item);
+  const sent = item.sentTo ?? [];
+  const send = async (t: Target) => {
+    setOpen(false);
+    if (!isReady(t)) {
+      toast('最初に1回だけ、iPhoneのショートカットの準備が必要です');
+      go('settings/link');
+      return;
+    }
+    await sendTo(item, t);
+  };
+  const share = async () => {
+    setOpen(false);
+    try {
+      await shareIcs(item);
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') toast('共有できませんでした');
+    }
+  };
+  return (
+    <span class="send">
+      <button class={`btn small ${sent.includes(primary) ? 'ghost' : 'cal'}`} onClick={() => send(primary)}>
+        {sent.includes(primary) ? `✓ ${TARGET_LABEL[primary].slice(2)}済み` : `${TARGET_LABEL[primary]}へ`}
+      </button>
+      <button class="btn small ghost more" onClick={() => setOpen(!open)} aria-label="ほかの登録先">⋯</button>
+      {open && (
+        <span class="send-menu">
+          {targetsFor(item).map((t) => (
+            <button onClick={() => send(t)}>
+              {TARGET_LABEL[t]}に登録{sent.includes(t) ? '（済み）' : ''}
+            </button>
+          ))}
+          <button onClick={share}>📄 ファイル(.ics)で共有</button>
+        </span>
+      )}
+    </span>
   );
 }

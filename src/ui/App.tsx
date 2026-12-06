@@ -4,6 +4,7 @@ import { Browse } from './Browse';
 import { Search } from './Search';
 import { NoteDetail } from './NoteDetail';
 import { Settings } from './Settings';
+import { LinkGuide } from './LinkGuide';
 import { dismissToast, go, useRoute, useToasts } from './hooks';
 
 const TABS = [
@@ -24,7 +25,7 @@ export function App() {
     case 'browse': page = <Browse route={route} />; break;
     case 'search': page = <Search />; break;
     case 'note': page = <NoteDetail id={route[1]} />; break;
-    case 'settings': page = <Settings />; break;
+    case 'settings': page = route[1] === 'link' ? <LinkGuide /> : <Settings />; break;
     default: page = <Home focus={top === 'new'} />;
   }
   const activeTab = top === 'new' || top === 'note' ? '' : top;

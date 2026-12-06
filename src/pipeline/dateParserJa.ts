@@ -202,7 +202,7 @@ const WORD_TIME: Record<string, [number, number]> = {
   午前中: [10, 0], 午後: [13, 0], 朝: [9, 0], 昼: [12, 0], 夕方: [17, 0], 夜: [19, 0], 晩: [19, 0],
 };
 
-function toTime(m: RegExpExecArray, offset = 0): Omit<TimeHit, 'index' | 'length'> | null {
+function toTime(m: RegExpExecArray, assumePm = true, offset = 0): Omit<TimeHit, 'index' | 'length'> | null {
   if (m[0] === '正午') return { h: 12, min: 0 };
   const prefix = m[1 + offset];
   let h = +(m[2 + offset] ?? m[4 + offset]);
@@ -212,25 +212,26 @@ function toTime(m: RegExpExecArray, offset = 0): Omit<TimeHit, 'index' | 'length
     if (h < 12) h += 12;
   } else if (prefix && /午前|朝|am|AM/.test(prefix)) {
     if (h === 12) h = 0;
-  } else if (!prefix && h >= 1 && h <= 6) {
-    h += 12; // 「3時に会議」は普通15時
+  } else if (!prefix && assumePm && h >= 1 && h <= 6) {
+    h += 12; // 「3時に会議」は普通15時（「6時 起きる」は除く）
   }
   if (h >= 24) return { h: h - 24, min, nextDay: true };
   return { h, min };
 }
 
 function findTime(text: string): (TimeHit & { end?: TimeHit }) | null {
+  const assumePm = !/起き|起床|目覚まし|起こして|早朝|始発|朝/.test(text);
   TIME_RE.lastIndex = 0;
   const m = TIME_RE.exec(text);
   if (!m) return null;
-  const t = toTime(m);
+  const t = toTime(m, assumePm);
   if (!t) return null;
   const lead = /^\s*/.exec(m[0])![0].length; // 先頭の空白は含めない
   const hit: TimeHit & { end?: TimeHit } = { ...t, index: m.index + lead, length: m[0].length - lead };
   const rest = text.slice(m.index + m[0].length);
   const r = RANGE_RE.exec(rest);
   if (r) {
-    const e = toTime(r);
+    const e = toTime(r, assumePm);
     if (e) {
       hit.end = { ...e, index: m.index + m[0].length, length: r[0].length };
       hit.length += r[0].length;

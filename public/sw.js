@@ -1,8 +1,6 @@
 // 魔法のノート Service Worker
 // - オフラインでも開けるように、アプリのファイルをキャッシュする
-// - アプリ内で作った .ics（カレンダー追加用）を URL として配信する
-const APP_CACHE = 'magicnote-app-v1';
-const ICS_CACHE = 'magicnote-ics';
+const APP_CACHE = 'magicnote-app-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -29,7 +27,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       for (const key of await caches.keys()) {
-        if (key.startsWith('magicnote-app-') && key !== APP_CACHE) await caches.delete(key);
+        if ((key.startsWith('magicnote-app-') && key !== APP_CACHE) || key === 'magicnote-ics') await caches.delete(key);
       }
       await self.clients.claim();
     })(),
@@ -42,14 +40,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   const scope = self.registration.scope;
-
-  // カレンダー追加用の .ics
-  if (url.pathname.includes('/ics/') && url.pathname.endsWith('.ics')) {
-    event.respondWith(
-      caches.open(ICS_CACHE).then(async (c) => (await c.match(req)) ?? new Response('見つかりません', { status: 404 })),
-    );
-    return;
-  }
 
   // ページ本体: ネット優先（新しい版を取りに行く）、だめならキャッシュ
   if (req.mode === 'navigate') {

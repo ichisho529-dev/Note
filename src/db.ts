@@ -37,7 +37,8 @@ export interface Item {
   status: ItemStatus;
   auto: boolean; // 自動で登録した
   acknowledged: boolean; // 「自動でやったこと」を確認済み
-  addedToCalendar: boolean;
+  addedToCalendar: boolean; // iPhone のアプリ（カレンダー等）に送った
+  sentTo?: Array<'calendar' | 'reminder' | 'alarm' | 'ics'>;
   confidence: number;
   createdAt: number;
 }

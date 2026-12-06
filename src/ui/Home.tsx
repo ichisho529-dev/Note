@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { createNote, db, updateItem, updateNoteText, type Item, type Note } from '../db';
 import { CATEGORY_ICON, CATEGORY_LABEL } from '../pipeline/dictionary';
 import { getSettings } from '../settings';
+import { defaultTarget, isReady, sendTo } from '../integrations/shortcuts';
 import { Empty, ItemRow, NoteCard, Section } from './components';
 import { go, toast, useLive } from './hooks';
 import { itemWhen } from './format';
@@ -27,7 +28,7 @@ export function Home({ focus }: { focus?: boolean }) {
 
   const notes = useLive(() => db.notes.orderBy('createdAt').reverse().limit(60).toArray(), [], [] as Note[]);
   const items = useLive(() => db.items.toArray(), [], [] as Item[]);
-  const suggested = items.filter((i) => i.status === 'suggested').sort((a, b) => b.createdAt - a.createdAt);
+  const suggested = items.filter((i) => i.status === 'suggested' && i.noteId !== last?.note.id).sort((a, b) => b.createdAt - a.createdAt);
   const autoDone = items
     .filter((i) => i.auto && !i.acknowledged && i.status === 'active' && i.noteId !== last?.note.id)
     .sort((a, b) => b.createdAt - a.createdAt);
@@ -50,6 +51,13 @@ export function Home({ focus }: { focus?: boolean }) {
       setText('');
       setLast({ note: r.note, items: r.items });
       if (ref.current) ref.current.style.height = '';
+      // 自動で iPhone のカレンダー/リマインダー/アラームへ
+      const s = getSettings();
+      const target = r.items.find((i) => i.status === 'active' && i.kind !== 'shopping' && i.date !== undefined);
+      if (s.autoSend && target) {
+        const t = defaultTarget(target, value);
+        if (isReady(t)) await sendTo(target, t);
+      }
     } finally {
       setBusy(false);
     }

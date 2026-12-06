@@ -2,7 +2,7 @@ import { useRef } from 'preact/hooks';
 import { db, deleteEverything, exportAll, importAll } from '../db';
 import { saveSettings, type Automation } from '../settings';
 import { Section } from './components';
-import { toast, useLive, useSettings } from './hooks';
+import { go, toast, useLive, useSettings } from './hooks';
 
 const AUTOMATION: Array<[Automation, string, string]> = [
   ['auto', '全部おまかせ', '自信があるものは自動で予定・タスク・買い物に登録（取り消し可）'],
@@ -54,6 +54,20 @@ export function Settings() {
 
   return (
     <div class="page">
+      <Section title="iPhone のアプリと連携">
+        <button class="link-card" onClick={() => go('settings/link')}>
+          <span>
+            📅 カレンダー ・ ✅ リマインダー ・ ⏰ アラーム
+            <small>
+              {Object.values(s.shortcuts).some(Boolean)
+                ? `設定済み: ${[s.shortcuts.calendar && 'カレンダー', s.shortcuts.reminder && 'リマインダー', s.shortcuts.alarm && 'アラーム'].filter(Boolean).join('・')}`
+                : 'まだ設定していません（最初に1回だけ）'}
+            </small>
+          </span>
+          <span>›</span>
+        </button>
+      </Section>
+
       <Section title="自動化のレベル">
         {AUTOMATION.map(([v, label, desc]) => (
           <label class={`radio ${s.automation === v ? 'on' : ''}`}>
