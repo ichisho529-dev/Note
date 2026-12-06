@@ -8,8 +8,10 @@ export interface Settings {
   theme: Theme;
   weekStart: WeekStart;
   lastBackupAt: number | null;
-  /** iPhone の「ショートカット」アプリに作った連携ショートカット */
+  /** 連携ショートカットで使えるようにした登録先（FORM 方式ではショートカット内の各ブロック） */
   shortcuts: { calendar: boolean; reminder: boolean; alarm: boolean };
+  /** form: ショートカット「FORM」1つにまとめた方式 / legacy: 以前の3つに分かれた方式 */
+  shortcutMode: 'form' | 'legacy';
   /** 連携ショートカットの名前の頭（以前作った人は「魔法のノート」のまま使える） */
   shortcutPrefix: 'FORM' | 'つづり' | '魔法のノート';
 }
@@ -22,6 +24,7 @@ const DEFAULTS: Settings = {
   lastBackupAt: null,
   shortcuts: { calendar: false, reminder: false, alarm: false },
   shortcutPrefix: 'FORM',
+  shortcutMode: 'form',
 };
 
 export function getSettings(): Settings {
@@ -31,6 +34,8 @@ export function getSettings(): Settings {
     if (!saved.shortcutPrefix && saved.shortcuts && Object.values(saved.shortcuts).some(Boolean)) saved.shortcutPrefix = '魔法のノート';
     // ショートカットをまだ作っていなければ、新しい名前（FORM）にそろえる
     if (saved.shortcutPrefix === 'つづり' && !(saved.shortcuts && Object.values(saved.shortcuts).some(Boolean))) saved.shortcutPrefix = 'FORM';
+    // 以前の3つのショートカットを作っていた人は、そのまま使えるようにする
+    if (!saved.shortcutMode && saved.shortcuts && Object.values(saved.shortcuts).some(Boolean)) saved.shortcutMode = 'legacy';
     return { ...DEFAULTS, ...saved };
   } catch {
     return DEFAULTS;

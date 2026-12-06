@@ -291,3 +291,11 @@ main { max-width: 640px; margin: 0 auto; padding-bottom: calc(var(--tabbar-h) + 
 }
 .toast span { flex: 1; }
 .toast button { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+/* まとめて登録 */
+.bulk { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 14px; }
+.bulk-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
+.bulk-row + .bulk-row { border-top: 1px solid var(--line); }
+.bulk-title { flex: 1; min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
+.bulk-title small { display: block; font-size: 12px; color: var(--faint); }
+.bulk-row select { height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); -webkit-appearance: none; appearance: none; }

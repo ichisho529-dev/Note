@@ -7,7 +7,8 @@ import { KIND_LABEL, type Candidate, type CandidateKind } from '../pipeline/extr
 import { approve, candidatesFor, defaultEdits, ignore, undoDecision, type Edits } from '../review';
 import { Empty, ItemRow, PageHead, Section } from './components';
 import { WD } from './format';
-import { toast, useLive } from './hooks';
+import { go, toast, useLive, useSettings } from './hooks';
+import { defaultTarget, isReady, sendMany, TARGET_LABEL, targetsFor, type Target } from '../integrations/shortcuts';
 
 const KINDS: CandidateKind[] = ['event', 'task', 'shopping', 'goal', 'habit', 'idea'];
 const DATED = new Set<CandidateKind>(['event', 'task', 'shopping']);
@@ -50,9 +51,10 @@ export function Review({ id }: { id: string }) {
               )}
             </div>
           ))}
-          <p class="help">「カレンダーへ」などを押すと、iPhone のアプリに登録します。</p>
         </Section>
       )}
+
+      <BulkSend items={approved} />
 
       {ignored.length > 0 && (
         <Section title="無視したもの" count={ignored.length}>
@@ -149,5 +151,56 @@ function CandidateCard({ pageId, c }: { pageId: string; c: Cand }) {
         </button>
       </div>
     </div>
+  );
+}
+
+/** 承認したものを、iPhone のアプリへまとめて登録する（押したときだけ） */
+function BulkSend({ items }: { items: Item[] }) {
+  const s = useSettings();
+  const sendable = items.filter((i) => (i.kind === 'event' || i.kind === 'task' || i.kind === 'shopping') && (i.start ?? i.due) !== undefined && i.status === 'active');
+  const unsent = sendable.filter((i) => !(i.sentTo ?? []).some((t) => t !== 'ics'));
+  const [choice, setChoice] = useState<Record<string, Target | 'none'>>({});
+  if (!sendable.length) return null;
+  const legacy = s.shortcutMode === 'legacy';
+  const pick = (i: Item): Target | 'none' => choice[i.id] ?? ((i.sentTo ?? []).some((t) => t !== 'ics') ? 'none' : defaultTarget(i, i.sentence ?? ''));
+  const chosen = sendable.map((item) => ({ item, target: pick(item) })).filter((x): x is { item: Item; target: Target } => x.target !== 'none');
+  const missing = [...new Set(chosen.map((x) => x.target).filter((t) => !isReady(t)))];
+
+  const send = async () => {
+    if (missing.length) {
+      toast(`先に「${missing.map((t) => TARGET_LABEL[t]).join('・')}」の連携を準備してください`);
+      go('profile/link');
+      return;
+    }
+    await sendMany(chosen);
+  };
+
+  return (
+    <Section title="iPhone に登録" count={unsent.length}>
+      <div class="bulk">
+        {sendable.map((i) => {
+          const v = pick(i);
+          const done = (i.sentTo ?? []).filter((t) => t !== 'ics');
+          return (
+            <div class="bulk-row">
+              <span class="bulk-title">
+                {i.title}
+                {done.length > 0 && <small>登録済み: {done.map((t) => TARGET_LABEL[t as Target]).join('・')}</small>}
+              </span>
+              <select value={v} onChange={(e) => setChoice({ ...choice, [i.id]: e.currentTarget.value as Target | 'none' })} aria-label={`${i.title}の登録先`}>
+                {targetsFor(i).map((t) => (
+                  <option value={t}>{TARGET_LABEL[t]}</option>
+                ))}
+                <option value="none">登録しない</option>
+              </select>
+            </div>
+          );
+        })}
+      </div>
+      <button class="btn primary wide" onClick={send} disabled={!chosen.length}>
+        {legacy && chosen.length > 1 ? '1件目を登録' : `まとめて登録（${chosen.length}件）`}
+      </button>
+      {legacy && chosen.length > 1 && <p class="help">以前の方式のショートカットでは1件ずつの登録になります。Profile → iPhone と連携 から「FORM」1つの方式に切り替えると、まとめて登録できます。</p>}
+    </Section>
   );
 }

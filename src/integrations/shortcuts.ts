@@ -1,6 +1,10 @@
 // iPhone 標準の「ショートカット」アプリ経由で、カレンダー・リマインダー・時計（アラーム）に登録する。
 // Web アプリからはこれらのアプリを直接操作できないため、
 // shortcuts://run-shortcut?name=…&input=text&text={JSON} で、ユーザーが作ったショートカットを呼び出す。
+//
+// FORM 方式: ショートカット「FORM」1つに、登録先ごとの一覧をまとめて渡す
+//   {"calendar":[{title,start,end,remind,notes}…],"reminder":[…],"alarm":[…]}
+// ショートカット側は「もし」を使わず、登録先ごとに「各項目を繰り返す」だけで作れる。
 
 import { db, type Item } from '../db';
 import { getSettings } from '../settings';
@@ -97,28 +101,51 @@ export function shortcutUrl(target: Target, payload: Payload): string {
 
 export const isReady = (target: Target) => getSettings().shortcuts[target];
 
-/** ショートカットを呼び出して iPhone のアプリに登録する */
-export async function sendTo(item: Item, target: Target): Promise<void> {
-  const url = shortcutUrl(target, buildPayload(item, item.sentence ?? ''));
-  await db.items.update(item.id, {
-    addedToCalendar: true,
-    acknowledged: true,
-    status: item.status === 'suggested' ? 'active' : item.status,
-    sentTo: [...new Set([...(item.sentTo ?? []), target])],
-  });
+export const FORM_SHORTCUT = 'FORM';
+export type Batch = Record<Target, Payload[]>;
+
+export function batchOf(entries: Array<{ item: Item; target: Target }>, now = new Date()): Batch {
+  const b: Batch = { calendar: [], reminder: [], alarm: [] };
+  for (const { item, target } of entries) b[target].push(buildPayload(item, item.sentence ?? '', now));
+  return b;
+}
+
+export const formUrl = (batch: Batch) =>
+  `shortcuts://run-shortcut?name=${encodeURIComponent(FORM_SHORTCUT)}&input=text&text=${encodeURIComponent(JSON.stringify(batch))}`;
+
+/** ショートカットを呼び出して iPhone のアプリに登録する（複数をまとめて） */
+export async function sendMany(entries: Array<{ item: Item; target: Target }>): Promise<void> {
+  if (!entries.length) return;
+  const legacy = getSettings().shortcutMode === 'legacy';
+  // 以前の方式は1回に1件しか送れない
+  const send = legacy ? entries.slice(0, 1) : entries;
+  const url = legacy ? shortcutUrl(send[0].target, buildPayload(send[0].item, send[0].item.sentence ?? '')) : formUrl(batchOf(send));
+  for (const { item, target } of send) {
+    await db.items.update(item.id, {
+      addedToCalendar: true,
+      acknowledged: true,
+      sentTo: [...new Set([...(item.sentTo ?? []), target])],
+    });
+  }
   window.location.href = url;
 }
 
-/** テスト用: 連携ショートカットが動くか確かめる */
+export const sendTo = (item: Item, target: Target) => sendMany([{ item, target }]);
+
+/** テスト用: 連携ショートカットが動くか確かめる（その登録先だけに1件） */
 export function testUrl(target: Target): string {
   const now = new Date();
   const start = new Date(now.getTime() + 2 * 60 * 60000);
   start.setMinutes(0, 0, 0);
-  return shortcutUrl(target, {
+  const p: Payload = {
     title: 'FORM テスト',
     start: fmt(start),
     end: fmt(new Date(start.getTime() + 30 * 60000)),
     remind: fmt(start),
     notes: '連携のテストです。確認したら消してください。',
-  });
+  };
+  if (getSettings().shortcutMode === 'legacy') return shortcutUrl(target, p);
+  const b: Batch = { calendar: [], reminder: [], alarm: [] };
+  b[target].push(p);
+  return formUrl(b);
 }
