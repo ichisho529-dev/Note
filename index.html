@@ -3,15 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="theme-color" content="#fbf7ef" />
+    <meta name="theme-color" content="#f6f5f2" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="つづり" />
+    <meta name="apple-mobile-web-app-title" content="FORM" />
+    <meta name="description" content="Shape your days. Shape yourself." />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
-    <title>つづり</title>
+    <title>FORM</title>
+    <script>
+      // 画面がちらつかないよう、表示前にテーマを当てる
+      try {
+        var t = JSON.parse(localStorage.getItem('magicnote.settings') || '{}').theme;
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="app"></div>

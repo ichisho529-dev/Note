@@ -22,10 +22,12 @@ export function itemWhen(item: Item, now = new Date()): string {
     s += `〜${e.getHours()}:${String(e.getMinutes()).padStart(2, '0')}`;
   }
   parts.push(item.kind === 'task' ? `${s} まで` : s);
+  if (item.note) parts.push(item.note);
   return parts.join(' ・ ');
 }
 
-const WD = ['日', '月', '火', '水', '木', '金', '土'];
+export const WD = ['日', '月', '火', '水', '木', '金', '土'];
+export const WD_LONG = ['日曜日', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'];
 export function relativeDay(d: Date, now = new Date()): string | null {
   const diff = Math.round((+startOfDay(d) - +startOfDay(now)) / 86400000);
   const md = `${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]})`;

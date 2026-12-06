@@ -7,6 +7,8 @@ export type WeekStart = 0 | 1; // 0 = 日曜始まり, 1 = 月曜始まり
 export interface ParseOptions {
   now?: Date;
   weekStart?: WeekStart;
+  /** 「夕方」「今夜」などの時間帯を時刻に変換しない（FORM: 勝手に補完しない） */
+  exactTimesOnly?: boolean;
 }
 
 export interface ParsedDate {
@@ -18,6 +20,8 @@ export interface ParsedDate {
   approximate: boolean; // 「来月」「上旬」だけなど日がはっきりしない
   ambiguous: boolean; // 日曜に「来週火曜」など人によって解釈が割れる
   isPast: boolean;
+  /** 日付の言葉（明日・金曜・12/15・毎週…）があったか。時刻だけなら false */
+  hasDateExpr: boolean;
   spans: Array<[number, number]>; // 日時として読んだ部分（タイトルから除くため）
 }
 
@@ -348,7 +352,7 @@ export function parseDate(text: string, opts: ParseOptions = {}): ParsedDate | n
   if (th) spans.push([th.index, th.index + th.length]);
 
   let time: [number, number] | null = th ? [th.h, th.min] : null;
-  if (!time && (dh || rec)) {
+  if (!time && (dh || rec) && !opts.exactTimesOnly) {
     if (dh?.defaultTime) time = dh.defaultTime;
     else if (rec?.defaultTime) time = rec.defaultTime;
     else {
@@ -399,6 +403,7 @@ export function parseDate(text: string, opts: ParseOptions = {}): ParsedDate | n
     approximate: !!dh?.approximate,
     ambiguous: !!dh?.ambiguous,
     isPast: start < startOfDay(now),
+    hasDateExpr: !!dh || !!rec,
     spans: mergeSpans(spans),
   };
 }

@@ -1,9 +1,9 @@
-// 検索: 「先月の田中さん」のような話し言葉を、期間・分類・キーワードの条件に分けて探す。
+// 検索: 「先月の田中さん」のような話し言葉を、期間・種類・キーワードの条件に分けて探す。
 
 import { normalizeForSearch } from './pipeline/normalize';
 import { addDays, startOfDay } from './pipeline/dateParserJa';
-import { CATEGORY_LABEL, type Category } from './pipeline/dictionary';
-import type { Item, Note } from './db';
+import type { Category } from './pipeline/dictionary';
+import { dayFromId, type Item, type Page } from './db';
 
 export interface Query {
   from?: number;
@@ -15,7 +15,7 @@ export interface Query {
 
 const CATEGORY_WORDS: Record<string, Category> = {
   予定: 'event', スケジュール: 'event', タスク: 'task', やること: 'task', todo: 'task', 買い物: 'shopping',
-  アイデア: 'idea', アイディア: 'idea', 日記: 'journal', お金: 'money', 参考: 'reference', リンク: 'reference',
+  アイデア: 'idea', アイディア: 'idea',
 };
 
 function period(word: string, now: Date): [number, number] | null {
@@ -89,29 +89,41 @@ export function parseQuery(input: string, now = new Date()): Query {
 }
 
 export interface Hit {
-  note: Note;
+  page: Page;
   score: number;
+  snippet: string;
 }
 
-export function search(notes: Note[], items: Item[], input: string, now = new Date()): Hit[] {
+/** 見つかった言葉のまわりを短く切り出す */
+export function snippetOf(text: string, terms: string[], len = 60): string {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  const norm = normalizeForSearch(flat);
+  const at = terms.map((t) => norm.indexOf(t)).filter((i) => i >= 0).sort((a, b) => a - b)[0] ?? 0;
+  const from = Math.max(0, at - 15);
+  return (from > 0 ? '…' : '') + flat.slice(from, from + len) + (from + len < flat.length ? '…' : '');
+}
+
+/** ページ（1日1ページ）を探す。期間はページの日付と、そこから作った予定の日付で見る */
+export function search(pages: Page[], items: Item[], input: string, now = new Date()): Hit[] {
   const q = parseQuery(input, now);
   if (!q.terms.length && !q.from && !q.category) return [];
-  const itemsByNote = new Map<string, Item[]>();
-  for (const i of items) itemsByNote.set(i.noteId, [...(itemsByNote.get(i.noteId) ?? []), i]);
+  const itemsByPage = new Map<string, Item[]>();
+  for (const i of items) itemsByPage.set(i.noteId, [...(itemsByPage.get(i.noteId) ?? []), i]);
 
   const hits: Hit[] = [];
-  for (const note of notes) {
-    if (q.category && note.category !== q.category && !(itemsByNote.get(note.id) ?? []).some((i) => i.kind === q.category)) continue;
+  for (const page of pages) {
+    const its = (itemsByPage.get(page.id) ?? []).filter((i) => i.status !== 'dismissed');
+    if (q.category && !its.some((i) => i.kind === q.category) && !(q.category === 'journal')) continue;
     if (q.from !== undefined && q.to !== undefined) {
       const inRange = (t?: number) => t !== undefined && t >= q.from! && t < q.to!;
-      if (!inRange(note.createdAt) && !(itemsByNote.get(note.id) ?? []).some((i) => inRange(i.date))) continue;
+      if (!inRange(+dayFromId(page.id)) && !its.some((i) => inRange(i.date))) continue;
     }
-    const hay = normalizeForSearch([note.title, note.rawText, ...note.tags, ...note.people, CATEGORY_LABEL[note.category]].join(' '));
+    const hay = normalizeForSearch([page.text, ...its.map((i) => i.title)].join(' '));
     let score = 1;
     let ok = true;
     for (const term of q.terms) {
       if (hay.includes(term)) {
-        score += 2 + (normalizeForSearch(note.title).includes(term) ? 2 : 0) + (note.tags.some((t) => normalizeForSearch(t) === term) ? 2 : 0);
+        score += 2 + (its.some((i) => normalizeForSearch(i.title).includes(term)) ? 1 : 0);
         continue;
       }
       // 部分一致（2文字ずつ）: 表記ゆれ対策
@@ -121,9 +133,8 @@ export function search(notes: Note[], items: Item[], input: string, now = new Da
       else { ok = false; break; }
     }
     if (!ok) continue;
-    if (note.pinned) score += 0.5;
-    score += Math.max(0, 1 - (now.getTime() - note.createdAt) / (90 * 86400000)) * 0.5; // 新しいほど少し上
-    hits.push({ note, score });
+    score += Math.max(0, 1 - (now.getTime() - +dayFromId(page.id)) / (90 * 86400000)) * 0.5; // 新しいほど少し上
+    hits.push({ page, score, snippet: snippetOf(page.text, q.terms) });
   }
-  return hits.sort((a, b) => b.score - a.score || b.note.createdAt - a.note.createdAt);
+  return hits.sort((a, b) => b.score - a.score || b.page.id.localeCompare(a.page.id));
 }

@@ -21,8 +21,7 @@ function itemToIcs(item: Item, description: string): string {
  * （Googleカレンダーなど他のアプリに取り込みたい場合・ショートカット未設定の場合）
  */
 export async function shareIcs(item: Item): Promise<void> {
-  const note = await db.notes.get(item.noteId);
-  const ics = itemToIcs(item, note ? `つづりより:\n${note.rawText}` : 'つづりより');
+  const ics = itemToIcs(item, item.sentence ? `FORM より:\n${item.sentence}` : 'FORM より');
   const name = `${item.title.replace(/[\\/:*?"<>|]/g, '').slice(0, 20) || 'event'}.ics`;
   const file = new File([ics], name, { type: 'text/calendar' });
   if (navigator.canShare?.({ files: [file] })) {

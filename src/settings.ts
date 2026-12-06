@@ -1,27 +1,27 @@
 import type { WeekStart } from './pipeline/dateParserJa';
 
-export type Automation = 'auto' | 'suggest' | 'off';
+export type Theme = 'auto' | 'light' | 'dark';
 
 export interface Settings {
-  automation: Automation; // 全部おまかせ / 提案だけ / 分類だけ
+  /** ジャーナルを解析して候補を出す（端末内のみ） */
+  analysis: boolean;
+  theme: Theme;
   weekStart: WeekStart;
   lastBackupAt: number | null;
   /** iPhone の「ショートカット」アプリに作った連携ショートカット */
   shortcuts: { calendar: boolean; reminder: boolean; alarm: boolean };
-  /** 記録したら、そのまま iPhone のカレンダー/リマインダー/アラームに登録する */
-  autoSend: boolean;
   /** 連携ショートカットの名前の頭（以前作った人は「魔法のノート」のまま使える） */
-  shortcutPrefix: 'つづり' | '魔法のノート';
+  shortcutPrefix: 'FORM' | 'つづり' | '魔法のノート';
 }
 
 const KEY = 'magicnote.settings';
 const DEFAULTS: Settings = {
-  automation: 'auto',
+  analysis: true,
+  theme: 'auto',
   weekStart: 1,
   lastBackupAt: null,
   shortcuts: { calendar: false, reminder: false, alarm: false },
-  autoSend: true,
-  shortcutPrefix: 'つづり',
+  shortcutPrefix: 'FORM',
 };
 
 export function getSettings(): Settings {
@@ -29,6 +29,8 @@ export function getSettings(): Settings {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>;
     // 名前変更前にショートカットを作っていた人は、旧名のまま動くようにする
     if (!saved.shortcutPrefix && saved.shortcuts && Object.values(saved.shortcuts).some(Boolean)) saved.shortcutPrefix = '魔法のノート';
+    // ショートカットをまだ作っていなければ、新しい名前（FORM）にそろえる
+    if (saved.shortcutPrefix === 'つづり' && !(saved.shortcuts && Object.values(saved.shortcuts).some(Boolean))) saved.shortcutPrefix = 'FORM';
     return { ...DEFAULTS, ...saved };
   } catch {
     return DEFAULTS;

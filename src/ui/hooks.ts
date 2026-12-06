@@ -26,6 +26,26 @@ export function useRoute(): string[] {
   return route;
 }
 
+/** 日付が変わったら（アプリに戻ってきたときなど）再描画するための「今日」 */
+export function useToday(): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const on = () => {
+      const n = new Date();
+      if (n.toDateString() !== now.toDateString()) setNow(n);
+    };
+    document.addEventListener('visibilitychange', on);
+    window.addEventListener('focus', on);
+    const t = setInterval(on, 60000);
+    return () => {
+      document.removeEventListener('visibilitychange', on);
+      window.removeEventListener('focus', on);
+      clearInterval(t);
+    };
+  }, [now]);
+  return now;
+}
+
 export const go = (path: string) => {
   location.hash = '#/' + path;
 };

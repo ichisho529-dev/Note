@@ -1,6 +1,6 @@
 // つづり Service Worker
 // - オフラインでも開けるように、アプリのファイルをキャッシュする
-const APP_CACHE = 'magicnote-app-v2';
+const APP_CACHE = 'form-app-v3';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -27,7 +27,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       for (const key of await caches.keys()) {
-        if ((key.startsWith('magicnote-app-') && key !== APP_CACHE) || key === 'magicnote-ics') await caches.delete(key);
+        if (((key.startsWith('magicnote-app-') || key.startsWith('form-app-')) && key !== APP_CACHE) || key === 'magicnote-ics') await caches.delete(key);
       }
       await self.clients.claim();
     })(),

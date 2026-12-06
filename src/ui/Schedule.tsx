@@ -1,20 +1,21 @@
 import { useState } from 'preact/hooks';
-import { addShoppingItem, db, type Item } from '../db';
+import { db, uid, type Item } from '../db';
 import { addDays, startOfDay } from '../pipeline/dateParserJa';
-import { Empty, ItemRow, Section } from './components';
-import { useLive } from './hooks';
-import { itemDate } from './format';
+import { Empty, ItemRow, PageHead, Section } from './components';
+import { itemDate, WD_LONG } from './format';
+import { useLive, useToday } from './hooks';
 
-export function Today() {
-  const items = useLive(() => db.items.where('status').anyOf('active', 'done', 'suggested').toArray(), [], [] as Item[]);
+export function Schedule() {
+  const now = useToday();
+  const items = useLive(() => db.items.where('status').anyOf('active', 'done').toArray(), [], [] as Item[]);
   const [newItem, setNewItem] = useState('');
-  const now = new Date();
+  const [showLater, setShowLater] = useState(false);
   const today = startOfDay(now);
   const tomorrow = addDays(today, 1);
   const week = addDays(today, 8);
 
   const dated = items
-    .filter((i) => i.kind !== 'shopping' && i.status !== 'suggested')
+    .filter((i) => i.kind === 'event' || i.kind === 'task')
     .map((i) => ({ i, d: itemDate(i, now) }))
     .filter((x): x is { i: Item; d: Date } => !!x.d)
     .sort((a, b) => +a.d - +b.d);
@@ -24,38 +25,29 @@ export function Today() {
   const upcoming = dated.filter((x) => x.d >= tomorrow && x.d < week && x.i.status !== 'done');
   const later = dated.filter((x) => x.d >= week && x.i.status !== 'done');
   const undatedTasks = items.filter((i) => i.kind === 'task' && i.status === 'active' && i.date === undefined);
-  const shopping = items.filter((i) => i.kind === 'shopping' && i.status !== 'suggested').sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done') || b.createdAt - a.createdAt);
+  const shopping = items.filter((i) => i.kind === 'shopping').sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done') || b.createdAt - a.createdAt);
   const shoppingDone = shopping.filter((i) => i.status === 'done');
 
-  const [showLater, setShowLater] = useState(false);
-
-  const events = todays.filter((x) => x.i.kind === 'event').length;
-  const tasks = todays.filter((x) => x.i.kind === 'task' && x.i.status !== 'done').length;
-  const hour = now.getHours();
-  const greet = hour < 11 ? 'おはようございます' : hour < 18 ? 'こんにちは' : 'こんばんは';
-
+  // 買い物リストへの手入力（ユーザー自身が追加するもの）
   const addShop = async () => {
-    const v = newItem.trim();
-    if (!v) return;
-    for (const w of v.split(/[\s、,]+/).filter(Boolean)) await addShoppingItem(w);
+    const words = newItem.split(/[\s、,]+/).filter(Boolean);
+    if (!words.length) return;
+    await db.items.bulkAdd(
+      words.map((w) => ({
+        id: uid(), noteId: '', kind: 'shopping' as const, title: w, allDay: true, alarms: [], status: 'active' as const,
+        auto: false, acknowledged: true, addedToCalendar: false, confidence: 1, createdAt: Date.now(),
+      })),
+    );
     setNewItem('');
   };
 
   return (
     <div class="page">
-      <div class="brief">
-        <div class="brief-greet">{greet} ☀️</div>
-        <div class="brief-text">
-          今日は 予定 <b>{events}</b> 件・やること <b>{tasks}</b> 件
-          {overdue.length > 0 && <> ・<span class="warn">期限切れ {overdue.length} 件</span></>}
-        </div>
-      </div>
+      <PageHead eyebrow={`${now.getMonth() + 1}月${now.getDate()}日 ${WD_LONG[now.getDay()]}`} title="Schedule" />
 
       {overdue.length > 0 && (
-        <Section title="⚠️ 期限切れ" count={overdue.length}>
-          {overdue.map((x) => (
-            <ItemRow item={x.i} />
-          ))}
+        <Section title="期限を過ぎたタスク" count={overdue.length}>
+          {overdue.map((x) => <ItemRow item={x.i} />)}
         </Section>
       )}
 
@@ -82,15 +74,13 @@ export function Today() {
       )}
 
       {undatedTasks.length > 0 && (
-        <Section title="いつかやること" count={undatedTasks.length}>
-          {undatedTasks.map((i) => (
-            <ItemRow item={i} />
-          ))}
+        <Section title="日付のないタスク" count={undatedTasks.length}>
+          {undatedTasks.map((i) => <ItemRow item={i} />)}
         </Section>
       )}
 
       <Section
-        title="🛒 買い物リスト"
+        title="買い物リスト"
         count={shopping.length - shoppingDone.length}
         action={
           shoppingDone.length > 0 && (
@@ -101,17 +91,12 @@ export function Today() {
         }
       >
         <div class="inline-add">
-          <input
-            value={newItem}
-            placeholder="追加（例: 牛乳 卵）"
-            onInput={(e) => setNewItem(e.currentTarget.value)}
-            onKeyDown={(e) => e.key === 'Enter' && addShop()}
-          />
+          <input value={newItem} placeholder="追加（例: 牛乳 卵）" onInput={(e) => setNewItem(e.currentTarget.value)} onKeyDown={(e) => e.key === 'Enter' && addShop()} />
           <button class="btn small primary" onClick={addShop} disabled={!newItem.trim()}>
             追加
           </button>
         </div>
-        {shopping.length ? shopping.map((i) => <ItemRow item={i} />) : <Empty>買うものはありません</Empty>}
+        {shopping.length ? shopping.map((i) => <ItemRow item={i} showSource={!!i.noteId} />) : <Empty>買うものはありません</Empty>}
       </Section>
     </div>
   );

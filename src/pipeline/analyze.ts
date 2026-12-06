@@ -190,7 +190,7 @@ export function planTitle(text: string, date: ParsedDate): string {
 const MEDICAL = /歯医者|病院|診察|通院|予約|美容院|美容室|健診|クリニック|歯科|眼科|皮膚科|整体|面接|面談/;
 const MEETING = /会議|ミーティング|mtg|打ち合わせ|打合せ/i;
 
-function alarmsFor(kind: ItemKind, title: string, start: Date, hasTime: boolean): number[] {
+export function alarmsFor(kind: 'event' | 'task' | 'shopping', title: string, start: Date, hasTime: boolean): number[] {
   const minutesFromPrevEvening = (h: number) => {
     // 開始時刻から見て「前日の h 時」が何分前か
     const prev = addDays(startOfDay(start), -1);

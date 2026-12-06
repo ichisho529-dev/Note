@@ -10,13 +10,13 @@ import { nextOccurrence } from '../pipeline/recurrence';
 export type Target = 'calendar' | 'reminder' | 'alarm';
 
 const SUFFIX: Record<Target, string> = { calendar: '予定', reminder: 'リマインダー', alarm: 'アラーム' };
-/** 例: 「つづり予定」 */
+/** 例: 「FORM予定」 */
 export const shortcutName = (target: Target, prefix = getSettings().shortcutPrefix) => `${prefix}${SUFFIX[target]}`;
 
 export const TARGET_LABEL: Record<Target, string> = {
-  calendar: '📅 カレンダー',
-  reminder: '✅ リマインダー',
-  alarm: '⏰ アラーム',
+  calendar: 'カレンダー',
+  reminder: 'リマインダー',
+  alarm: 'アラーム',
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -84,7 +84,7 @@ export function buildPayload(item: Item, rawText: string, now = new Date()): Pay
   const notes = [
     item.recurrence ? `繰り返し: ${describeRecurrence(item.recurrence)}` : '',
     rawText && rawText !== item.title ? rawText : '',
-    '（つづりより）',
+    '（FORM より）',
   ]
     .filter(Boolean)
     .join('\n');
@@ -99,8 +99,7 @@ export const isReady = (target: Target) => getSettings().shortcuts[target];
 
 /** ショートカットを呼び出して iPhone のアプリに登録する */
 export async function sendTo(item: Item, target: Target): Promise<void> {
-  const note = await db.notes.get(item.noteId);
-  const url = shortcutUrl(target, buildPayload(item, note?.rawText ?? ''));
+  const url = shortcutUrl(target, buildPayload(item, item.sentence ?? ''));
   await db.items.update(item.id, {
     addedToCalendar: true,
     acknowledged: true,
@@ -116,7 +115,7 @@ export function testUrl(target: Target): string {
   const start = new Date(now.getTime() + 2 * 60 * 60000);
   start.setMinutes(0, 0, 0);
   return shortcutUrl(target, {
-    title: 'つづり テスト',
+    title: 'FORM テスト',
     start: fmt(start),
     end: fmt(new Date(start.getTime() + 30 * 60000)),
     remind: fmt(start),

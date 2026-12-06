@@ -1,12 +1,12 @@
 {
-  "name": "つづり",
-  "short_name": "つづり",
-  "description": "日々を綴るジャーナル。書いた予定は iPhone のカレンダー・リマインダー・アラームへ",
+  "name": "FORM",
+  "short_name": "FORM",
+  "description": "Shape your days. Shape yourself. — 毎日のジャーナルから、予定やタスクを iPhone へ",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#fbf7ef",
-  "theme_color": "#fbf7ef",
+  "background_color": "#f6f5f2",
+  "theme_color": "#f6f5f2",
   "lang": "ja",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },

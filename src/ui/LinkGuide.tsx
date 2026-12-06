@@ -1,8 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { shortcutName, testUrl, type Target } from '../integrations/shortcuts';
 import { saveSettings } from '../settings';
-import { Section } from './components';
-import { go, toast, useSettings } from './hooks';
+import { PageHead, Section } from './components';
+import { toast, useSettings } from './hooks';
 
 /** 辞書の値を入れる手順（3つのショートカットで共通） */
 const Var = ({ field, keyName }: { field: string; keyName: string }) => (
@@ -13,7 +13,7 @@ const Var = ({ field, keyName }: { field: string; keyName: string }) => (
 
 const GUIDES: Record<Target, { title: string; desc: string; steps: ComponentChildren[] }> = {
   calendar: {
-    title: '📅 カレンダー（予定）',
+    title: 'カレンダー（予定）',
     desc: '時刻のある予定を、iPhone の「カレンダー」に登録します。',
     steps: [
       <>アクションを検索で <kbd>新規イベントを追加</kbd> を選ぶ</>,
@@ -24,7 +24,7 @@ const GUIDES: Record<Target, { title: string; desc: string; steps: ComponentChil
     ],
   },
   reminder: {
-    title: '✅ リマインダー（やること）',
+    title: 'リマインダー（やること）',
     desc: '期限のあるタスクや終日の予定を、iPhone の「リマインダー」に通知つきで登録します。',
     steps: [
       <>アクションを検索で <kbd>新規リマインダーを追加</kbd> を選ぶ</>,
@@ -34,7 +34,7 @@ const GUIDES: Record<Target, { title: string; desc: string; steps: ComponentChil
     ],
   },
   alarm: {
-    title: '⏰ アラーム（時計）',
+    title: 'アラーム（時計）',
     desc: '「明日6時 起きる」のようなメモを、「時計」アプリのアラームにします。',
     steps: [
       <>アクションを検索で <kbd>アラームを作成</kbd>（時計）を選ぶ</>,
@@ -78,7 +78,7 @@ function Guide({ target }: { target: Target }) {
       </ol>
       <div class="row">
         <a class="btn" href={testUrl(target)}>
-          ▶ テストする
+          テストする
         </a>
         {ready ? (
           <>
@@ -94,7 +94,7 @@ function Guide({ target }: { target: Target }) {
         )}
       </div>
       <p class="help" style="margin-top:8px">
-        テストで「つづり テスト」が登録されたら成功です（確認したら消してください）。初回は「アクセスを許可」と聞かれるので許可してください。
+        テストで「FORM テスト」が登録されたら成功です（確認したら消してください）。初回は「アクセスを許可」と聞かれるので許可してください。
       </p>
     </div>
   );
@@ -102,22 +102,19 @@ function Guide({ target }: { target: Target }) {
 
 export function LinkGuide() {
   const s = useSettings();
-  const any = Object.values(s.shortcuts).some(Boolean);
   return (
     <div class="page">
-      <button class="back" onClick={() => go('settings')}>‹ 設定</button>
-      <Section title="iPhone のアプリと連携する">
-        <p class="help">
-          Web アプリからは、カレンダー・リマインダー・時計を直接さわれません。そこで iPhone に最初から入っている「ショートカット」アプリに、
-          <b>中継役のショートカットを1回だけ作って</b>おきます。使いたいものだけ作ればOKです（1つ3分くらい）。
-        </p>
-        <p class="help">登録したあとは、左上の「◀」でこのアプリに戻れます。</p>
-      </Section>
+      <PageHead back={{ label: 'Profile', to: 'profile' }} title="iPhone と連携" />
+      <p class="help">
+        Web アプリからは、カレンダー・リマインダー・時計を直接さわれません。そこで iPhone に最初から入っている「ショートカット」アプリに、
+        <b>中継役のショートカットを1回だけ作って</b>おきます。使いたいものだけ作ればOKです（1つ3分くらい）。
+      </p>
+      <p class="help">登録は、確認画面や Schedule で「カレンダーへ」などを押したときだけ行います。登録したあとは、左上の「◀」でこのアプリに戻れます。</p>
 
-      {s.shortcutPrefix === '魔法のノート' && (
+      {s.shortcutPrefix !== 'FORM' && (
         <div class="banner">
-          以前の名前（「魔法のノート予定」など）のショートカットをそのまま使っています。新しい名前にしたい場合は、ショートカットアプリで3つの名前の「魔法のノート」を「つづり」に変えてから、
-          <button class="btn small" style="margin-left:4px" onClick={() => saveSettings({ shortcutPrefix: 'つづり' })}>
+          以前の名前（「{s.shortcutPrefix}予定」など）のショートカットをそのまま使っています。新しい名前にしたい場合は、ショートカットアプリで名前の「{s.shortcutPrefix}」を「FORM」に変えてから、
+          <button class="btn small" style="margin-left:4px" onClick={() => saveSettings({ shortcutPrefix: 'FORM' })}>
             新しい名前に切り替え
           </button>
         </div>
@@ -125,19 +122,8 @@ export function LinkGuide() {
       <Guide target="calendar" />
       <Guide target="reminder" />
       <Guide target="alarm" />
-
-      <Section title="自動で登録">
-        <label class="toggle">
-          <input type="checkbox" checked={s.autoSend} disabled={!any} onChange={(e) => saveSettings({ autoSend: e.currentTarget.checked })} />
-          <span>
-            <b>記録したら、そのまま iPhone に登録する</b>
-            <br />
-            <small class="help">
-              「来週火曜15時 歯医者」と書いて記録 → すぐカレンダーへ。「起きる」「アラーム」を含むと時計のアラームに。期限つきのタスクはリマインダーに。
-              {!any && '（ショートカットを1つ以上作ると使えます）'}
-            </small>
-          </span>
-        </label>
+      <Section title="これから">
+        <p class="help">次の更新で、3つのショートカットを「FORM」1つにまとめ、承認したものをまとめて登録できるようにする予定です。</p>
       </Section>
     </div>
   );

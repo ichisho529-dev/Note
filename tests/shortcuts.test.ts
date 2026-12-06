@@ -29,7 +29,7 @@ describe('ショートカット連携', () => {
   });
   it('URL', () => {
     const u = shortcutUrl('calendar', { title: 'a', start: 's', end: 'e', remind: 'r', notes: '' });
-    expect(u.startsWith('shortcuts://run-shortcut?name=' + encodeURIComponent('つづり予定') + '&input=text&text=')).toBe(true);
+    expect(u.startsWith('shortcuts://run-shortcut?name=' + encodeURIComponent('FORM予定') + '&input=text&text=')).toBe(true);
     expect(JSON.parse(decodeURIComponent(u.split('text=')[1])).title).toBe('a');
   });
 });

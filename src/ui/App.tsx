@@ -1,50 +1,66 @@
+import { useEffect } from 'preact/hooks';
+import type { ComponentType } from 'preact';
 import { Journal } from './Journal';
-import { Today } from './Today';
-import { Browse } from './Browse';
-import { Search } from './Search';
-import { NoteDetail } from './NoteDetail';
-import { Settings } from './Settings';
+import { SearchPage } from './SearchPage';
+import { Review } from './Review';
+import { Schedule } from './Schedule';
+import { Growth } from './Growth';
+import { Profile } from './Profile';
 import { LinkGuide } from './LinkGuide';
-import { dismissToast, go, useAsk, useRoute, useToasts } from './hooks';
+import { dismissToast, go, useAsk, useRoute, useSettings, useToasts } from './hooks';
+import { IconGrowth, IconJournal, IconProfile, IconSchedule } from './icons';
 
-const TABS = [
-  ['', '📖', 'つづる'],
-  ['today', '📅', '予定'],
-  ['search', '🔍', 'さがす'],
-] as const;
+const TABS: Array<[string, ComponentType<{ size?: number }>, string]> = [
+  ['', IconJournal, 'Journal'],
+  ['schedule', IconSchedule, 'Schedule'],
+  ['growth', IconGrowth, 'Growth'],
+  ['profile', IconProfile, 'Profile'],
+];
+
+/** テーマ（自動/ライト/ダーク）を画面に反映する */
+function useTheme() {
+  const { theme } = useSettings();
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'auto') delete root.dataset.theme;
+    else root.dataset.theme = theme;
+    const apply = () => {
+      const dark = theme === 'dark' || (theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#111111' : '#f6f5f2');
+    };
+    apply();
+    const mq = matchMedia('(prefers-color-scheme: dark)');
+    mq.addEventListener?.('change', apply);
+    return () => mq.removeEventListener?.('change', apply);
+  }, [theme]);
+}
 
 export function App() {
   const route = useRoute();
   const toasts = useToasts();
   const asking = useAsk();
+  useTheme();
   const top = route[0] ?? '';
 
   let page;
+  let tab = top;
   switch (top) {
-    case 'today': page = <Today />; break;
-    case 'browse': page = <Browse route={route} />; break;
-    case 'search': page = <Search />; break;
-    case 'note': page = <NoteDetail id={route[1]} />; break;
-    case 'settings': page = route[1] === 'link' ? <LinkGuide /> : <Settings />; break;
-    default: page = <Journal focus={top === 'new'} />;
+    case 'day': page = <Journal id={route[1]} />; tab = ''; break;
+    case 'search': page = <SearchPage />; tab = ''; break;
+    case 'review': page = <Review id={route[1]} />; tab = ''; break;
+    case 'schedule': case 'today': page = <Schedule />; tab = 'schedule'; break;
+    case 'growth': page = <Growth />; break;
+    case 'profile': case 'settings': page = route[1] === 'link' ? <LinkGuide /> : <Profile />; tab = 'profile'; break;
+    default: page = <Journal focus={top === 'new'} />; tab = '';
   }
-  const activeTab = top === 'new' || top === 'note' ? '' : top === 'browse' ? 'search' : top;
 
   return (
     <>
-      <header class="app-header">
-        <h1 onClick={() => go('')}>
-          つづり
-        </h1>
-        <button class={`icon-btn ${top === 'settings' ? 'on' : ''}`} onClick={() => go('settings')} aria-label="設定">
-          ⚙️
-        </button>
-      </header>
       <main>{page}</main>
       <nav class="tabbar">
-        {TABS.map(([path, icon, label]) => (
-          <button class={activeTab === path ? 'on' : ''} onClick={() => go(path)}>
-            <span class="tab-icon">{icon}</span>
+        {TABS.map(([path, Icon, label]) => (
+          <button class={tab === path ? 'on' : ''} onClick={() => go(path)} aria-current={tab === path ? 'page' : undefined}>
+            <Icon size={22} />
             <span class="tab-label">{label}</span>
           </button>
         ))}
