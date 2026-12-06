@@ -68,3 +68,41 @@ export function useToasts(): Toast[] {
   }, []);
   return t;
 }
+
+// ---------- 確認ダイアログ（iPhone の標準 confirm() は「アラートを抑制」で常にキャンセルになるため使わない） ----------
+export interface Ask {
+  message: string;
+  ok: string;
+  danger: boolean;
+  resolve: (v: boolean) => void;
+}
+let current: Ask | null = null;
+const askListeners = new Set<(a: Ask | null) => void>();
+const setAsk = (a: Ask | null) => {
+  current = a;
+  askListeners.forEach((l) => l(a));
+};
+
+export function ask(message: string, ok = 'OK', danger = false): Promise<boolean> {
+  current?.resolve(false);
+  return new Promise((resolve) =>
+    setAsk({
+      message,
+      ok,
+      danger,
+      resolve: (v) => {
+        setAsk(null);
+        resolve(v);
+      },
+    }),
+  );
+}
+
+export function useAsk(): Ask | null {
+  const [a, setA] = useState(current);
+  useEffect(() => {
+    askListeners.add(setA);
+    return () => void askListeners.delete(setA);
+  }, []);
+  return a;
+}

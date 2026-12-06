@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { addManualItem, db, deleteNote, setCategory, setTags, togglePin, updateNoteText, type Item, type Note } from '../db';
+import { addManualItem, db, deleteNote, restoreNote, setCategory, setTags, togglePin, updateNoteText, type Item, type Note } from '../db';
 import { CATEGORY_ICON, CATEGORY_LABEL, type Category } from '../pipeline/dictionary';
 import { Empty, ItemRow, Section } from './components';
 import { go, toast, useLive } from './hooks';
@@ -43,9 +43,9 @@ export function NoteDetail({ id }: { id: string }) {
     setNewTag('');
   };
   const remove = async () => {
-    if (!confirm('このメモを削除しますか？（予定・タスクも消えます）')) return;
-    await deleteNote(id);
+    const deleted = await deleteNote(id);
     back();
+    if (deleted) toast('メモを削除しました', { label: '元に戻す', run: () => restoreNote(deleted) }, 8000);
   };
 
   const visibleItems = items.filter((i) => i.status !== 'dismissed');

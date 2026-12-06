@@ -201,10 +201,27 @@ async function learn(title: string, value: { category?: Category; tag?: string }
   }
 }
 
-export async function deleteNote(id: string): Promise<void> {
-  await db.transaction('rw', db.notes, db.items, async () => {
+export interface Deleted {
+  note: Note;
+  items: Item[];
+}
+
+/** 削除して、元に戻すためのコピーを返す */
+export async function deleteNote(id: string): Promise<Deleted | null> {
+  return db.transaction('rw', db.notes, db.items, async () => {
+    const note = await db.notes.get(id);
+    if (!note) return null;
+    const items = await db.items.where('noteId').equals(id).toArray();
     await db.items.where('noteId').equals(id).delete();
     await db.notes.delete(id);
+    return { note, items };
+  });
+}
+
+export async function restoreNote(d: Deleted): Promise<void> {
+  await db.transaction('rw', db.notes, db.items, async () => {
+    await db.notes.put(d.note);
+    await db.items.bulkPut(d.items);
   });
 }
 

@@ -5,7 +5,7 @@ import { Search } from './Search';
 import { NoteDetail } from './NoteDetail';
 import { Settings } from './Settings';
 import { LinkGuide } from './LinkGuide';
-import { dismissToast, go, useRoute, useToasts } from './hooks';
+import { dismissToast, go, useAsk, useRoute, useToasts } from './hooks';
 
 const TABS = [
   ['', '✏️', 'ノート'],
@@ -17,6 +17,7 @@ const TABS = [
 export function App() {
   const route = useRoute();
   const toasts = useToasts();
+  const asking = useAsk();
   const top = route[0] ?? '';
 
   let page;
@@ -49,6 +50,21 @@ export function App() {
           </button>
         ))}
       </nav>
+      {asking && (
+        <div class="modal-bg" onClick={() => asking.resolve(false)}>
+          <div class="modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <p>{asking.message}</p>
+            <div class="modal-actions">
+              <button class="btn ghost" onClick={() => asking.resolve(false)}>
+                キャンセル
+              </button>
+              <button class={`btn ${asking.danger ? 'danger-fill' : 'primary'}`} onClick={() => asking.resolve(true)}>
+                {asking.ok}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <div class="toasts">
         {toasts.map((t) => (
           <div class="toast">

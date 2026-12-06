@@ -2,7 +2,7 @@ import { useRef } from 'preact/hooks';
 import { db, deleteEverything, exportAll, importAll } from '../db';
 import { saveSettings, type Automation } from '../settings';
 import { Section } from './components';
-import { go, toast, useLive, useSettings } from './hooks';
+import { ask, go, toast, useLive, useSettings } from './hooks';
 
 const AUTOMATION: Array<[Automation, string, string]> = [
   ['auto', '全部おまかせ', '自信があるものは自動で予定・タスク・買い物に登録（取り消し可）'],
@@ -124,7 +124,7 @@ export function Settings() {
       <Section title="学習">
         <p class="help">分類やタグを直すと言葉を覚えます。覚えた言葉: {counts.words}語</p>
         {counts.words > 0 && (
-          <button class="btn small ghost" onClick={() => confirm('覚えた言葉をリセットしますか？') && db.words.clear().then(() => toast('リセットしました'))}>
+          <button class="btn small ghost" onClick={async () => (await ask('覚えた言葉をリセットしますか？', 'リセット', true)) && db.words.clear().then(() => toast('リセットしました'))}>
             学習をリセット
           </button>
         )}
@@ -134,7 +134,7 @@ export function Settings() {
         <button
           class="btn danger"
           onClick={async () => {
-            if (!confirm('すべてのメモ・予定・学習データを削除します。元に戻せません。よろしいですか？')) return;
+            if (!(await ask('すべてのメモ・予定・学習データを削除します。元に戻せません。よろしいですか？', 'すべて削除', true))) return;
             await deleteEverything();
             toast('すべて削除しました');
           }}
