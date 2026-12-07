@@ -104,7 +104,7 @@ function LegacyGuide({ target }: { target: Target }) {
 /** 繰り返しの中で、各項目の値を入れる手順 */
 const ItemVar = ({ field, keyName }: { field: string; keyName: string }) => (
   <>
-    <kbd>{field}</kbd> をタップ → キーボードの上に出る <kbd>繰り返し項目</kbd> を選ぶ → 入った「繰り返し項目」をもう一度タップ → 種類を <kbd>辞書</kbd> にして、<kbd>キー</kbd> に <code>{keyName}</code>
+    <kbd>{field}</kbd> をタップ → キーボードの上に出る <kbd>繰り返し項目</kbd> を選ぶ → 入った青い「繰り返し項目」をもう一度タップ → 種類を <kbd>辞書</kbd> にして、<kbd>キー</kbd> に <code>{keyName}</code>（欄に文字で書き足すのではありません。青い部分の表示が「{keyName}」に変わればOK）
   </>
 );
 
