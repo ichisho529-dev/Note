@@ -21,8 +21,8 @@ export function Journal({ id, focus = false }: { id?: string; focus?: boolean })
   return (
     <div class="page journal">
       <PageHead
-        back={isToday ? undefined : { label: 'Journal', to: '' }}
-        eyebrow={isToday ? `Today · ${d.getFullYear()}` : d.getFullYear()}
+        back={isToday ? undefined : { label: 'ジャーナル', to: '' }}
+        eyebrow={isToday ? `今日 · ${d.getFullYear()}年` : `${d.getFullYear()}年`}
         title={`${d.getMonth() + 1}月${d.getDate()}日`}
         sub={WD_LONG[d.getDay()]}
         actions={

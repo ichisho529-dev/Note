@@ -236,7 +236,7 @@ main { max-width: 640px; margin: 0 auto; padding-bottom: calc(var(--tabbar-h) + 
 .dot-day { font-size: 11px; letter-spacing: -.02em; color: inherit; opacity: .8; }
 .dot:not(.on) .dot-day { color: var(--faint); }
 .bars { display: flex; flex-direction: column; gap: 14px; }
-.bar-row { display: grid; grid-template-columns: 104px 1fr 40px; align-items: center; gap: 10px; }
+.bar-row { display: grid; grid-template-columns: 118px 1fr 40px; align-items: center; gap: 10px; }
 .bar-label { font-size: 14px; font-weight: 600; line-height: 1.2; }
 .bar-label small { display: block; font-size: 11px; font-weight: 400; color: var(--faint); }
 .bar { height: 6px; background: var(--soft); border-radius: 3px; overflow: hidden; }

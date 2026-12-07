@@ -72,7 +72,7 @@ export function Profile() {
 
   return (
     <div class="page">
-      <PageHead title="Profile" />
+      <PageHead title="プロフィール" />
 
       <div class="stats">
         <div>

@@ -193,7 +193,7 @@ export function LinkGuide() {
   const legacy = s.shortcutMode === 'legacy';
   return (
     <div class="page">
-      <PageHead back={{ label: 'Profile', to: 'profile' }} title="iPhone と連携" />
+      <PageHead back={{ label: 'プロフィール', to: 'profile' }} title="iPhone と連携" />
       <p class="help">
         Web アプリからは、カレンダー・リマインダー・時計を直接さわれません。そこで iPhone に最初から入っている「ショートカット」アプリに、
         <b>中継役のショートカット「FORM」を1回だけ作って</b>おきます。確認画面で承認したものを、まとめて登録できるようになります。

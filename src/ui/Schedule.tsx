@@ -43,7 +43,7 @@ export function Schedule() {
 
   return (
     <div class="page">
-      <PageHead eyebrow={`${now.getMonth() + 1}月${now.getDate()}日 ${WD_LONG[now.getDay()]}`} title="Schedule" />
+      <PageHead eyebrow={`${now.getMonth() + 1}月${now.getDate()}日 ${WD_LONG[now.getDay()]}`} title="予定" />
 
       {overdue.length > 0 && (
         <Section title="期限を過ぎたタスク" count={overdue.length}>
