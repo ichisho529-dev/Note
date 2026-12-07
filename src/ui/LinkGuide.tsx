@@ -147,7 +147,11 @@ function Block({ target, n }: { target: Target; n: number }) {
       <h3>
         {n}. {b.title}
       </h3>
-      <p class="help">{b.desc}。使わないならこのブロックは作らなくてOKです。</p>
+      <p class="help">
+        {b.desc}。使わないならこのブロックは作らなくてOKです。
+        <br />
+        <b>新しいショートカットは作りません。</b>「FORM」を開いて（長押し → 編集）、いちばん下に続けて足します。
+      </p>
       <ol>
         <li>
           アクションを検索で <kbd>辞書の値を取得</kbd> を追加 → <kbd>キー</kbd> に <code>{target}</code>
