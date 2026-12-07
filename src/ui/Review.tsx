@@ -200,7 +200,7 @@ function BulkSend({ items }: { items: Item[] }) {
       <button class="btn primary wide" onClick={send} disabled={!chosen.length}>
         {legacy && chosen.length > 1 ? '1件目を登録' : `まとめて登録（${chosen.length}件）`}
       </button>
-      {legacy && chosen.length > 1 && <p class="help">以前の方式のショートカットでは1件ずつの登録になります。プロフィール → iPhone と連携 から「FORM」1つの方式に切り替えると、まとめて登録できます。</p>}
+      {legacy && chosen.length > 1 && <p class="help">以前の方式のショートカットでは1件ずつの登録になります。Profile → iPhone と連携 から「FORM」1つの方式に切り替えると、まとめて登録できます。</p>}
     </Section>
   );
 }

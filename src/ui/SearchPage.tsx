@@ -21,7 +21,7 @@ export function SearchPage() {
 
   return (
     <div class="page">
-      <PageHead back={{ label: 'ジャーナル', to: '' }} title="さがす" />
+      <PageHead back={{ label: 'Journal', to: '' }} title="さがす" />
       <div class="search-box">
         <IconSearch size={18} />
         <input ref={ref} type="search" value={q} placeholder="ことばや時期で探す" onInput={(e) => setQ(e.currentTarget.value)} />

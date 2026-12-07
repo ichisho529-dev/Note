@@ -9,7 +9,7 @@ import { WD } from './format';
 import { useLive, useSettings, useToday } from './hooks';
 
 const G: GrowthKind[] = ['fitness', 'learning', 'finance', 'lifestyle'];
-const G_SUB: Record<GrowthKind, string> = { fitness: 'トレーニング・からだ', learning: '研究・勉強・読書', finance: '支出・貯金', lifestyle: '睡眠・食事・家事' };
+const G_JA: Record<GrowthKind, string> = { fitness: '運動・からだ', learning: '学び', finance: 'お金', lifestyle: '生活・睡眠' };
 
 export function Growth() {
   const now = useToday();
@@ -33,7 +33,7 @@ export function Growth() {
 
   return (
     <div class="page">
-      <PageHead eyebrow="最近4週間" title="成長" />
+      <PageHead eyebrow="最近4週間" title="Growth" />
 
       <Section title="書いた日">
         <div class="cal">
@@ -59,7 +59,7 @@ export function Growth() {
             <div class="bar-row">
               <span class="bar-label">
                 {GROWTH_LABEL[g]}
-                <small>{G_SUB[g]}</small>
+                <small>{G_JA[g]}</small>
               </span>
               <span class="bar">
                 <span class="bar-fill" style={{ width: `${(counts[g] / max) * 100}%` }} />

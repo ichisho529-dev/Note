@@ -55,10 +55,10 @@ export const KIND_LABEL: Record<CandidateKind, string> = {
 };
 
 export const GROWTH_LABEL: Record<GrowthKind, string> = {
-  fitness: '運動',
-  learning: '学び',
-  finance: 'お金',
-  lifestyle: '生活',
+  fitness: 'Fitness',
+  learning: 'Learning',
+  finance: 'Finance',
+  lifestyle: 'Lifestyle',
 };
 
 export const GROWTH_WORDS: Record<GrowthKind, RegExp> = {

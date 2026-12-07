@@ -11,10 +11,10 @@ import { dismissToast, go, useAsk, useRoute, useSettings, useToasts } from './ho
 import { IconGrowth, IconJournal, IconProfile, IconSchedule } from './icons';
 
 const TABS: Array<[string, ComponentType<{ size?: number }>, string]> = [
-  ['', IconJournal, 'ジャーナル'],
-  ['schedule', IconSchedule, '予定'],
-  ['growth', IconGrowth, '成長'],
-  ['profile', IconProfile, 'プロフィール'],
+  ['', IconJournal, 'Journal'],
+  ['schedule', IconSchedule, 'Schedule'],
+  ['growth', IconGrowth, 'Growth'],
+  ['profile', IconProfile, 'Profile'],
 ];
 
 /** テーマ（自動/ライト/ダーク）を画面に反映する */
