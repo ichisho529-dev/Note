@@ -126,7 +126,7 @@ const BLOCKS: Record<Target, { title: string; desc: string; action: string; fiel
     fields: [
       <ItemVar field="リマインダー（タイトル）" keyName="title" />,
       <>
-        <kbd>通知なし</kbd> の部分をタップして <kbd>時刻</kbd>（日時で通知）を選ぶ → 新しく出てきた日時の欄で <ItemVar field="日時" keyName="remind" />
+        <kbd>通知なし</kbd> の部分をタップして <kbd>通知</kbd>（バージョンによっては「時刻」）を選ぶ → 新しく出てきた日時の欄で <ItemVar field="日時" keyName="remind" />
         <br />
         <small class="help">※ それでも「通知時刻は無効です」と出る場合は、<kbd>新規リマインダー</kbd> より上に <kbd>辞書の値を取得</kbd>（繰り返し項目 の remind）と <kbd>入力から日付を取得</kbd> を足して、その結果の「日付」を日時の欄に入れます</small>
       </>,
