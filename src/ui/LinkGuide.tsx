@@ -126,7 +126,9 @@ const BLOCKS: Record<Target, { title: string; desc: string; action: string; fiel
     fields: [
       <ItemVar field="リマインダー（タイトル）" keyName="title" />,
       <>
-        通知の日時は文字のままだと「通知時刻は無効です」になるので、日付に変換してから入れます: 繰り返しの中（<kbd>新規リマインダー</kbd> より上）に <kbd>辞書の値を取得</kbd> を追加して「辞書」を <kbd>繰り返し項目</kbd>、キーを <code>remind</code> に → その下に <kbd>入力から日付を取得</kbd> を追加（入力が「辞書の値」になっていればOK）→ <kbd>新規リマインダー</kbd> の通知の日時の欄に、その結果の <kbd>日付</kbd> を入れる
+        <kbd>通知なし</kbd> の部分をタップして <kbd>時刻</kbd>（日時で通知）を選ぶ → 新しく出てきた日時の欄で <ItemVar field="日時" keyName="remind" />
+        <br />
+        <small class="help">※ それでも「通知時刻は無効です」と出る場合は、<kbd>新規リマインダー</kbd> より上に <kbd>辞書の値を取得</kbd>（繰り返し項目 の remind）と <kbd>入力から日付を取得</kbd> を足して、その結果の「日付」を日時の欄に入れます</small>
       </>,
       <>（任意）<ItemVar field="メモ" keyName="notes" /></>,
     ],
