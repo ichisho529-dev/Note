@@ -7,6 +7,7 @@
   --faint: #a3a3a6;
   --line: #e3e1dc;
   --soft: #ecebe7;
+  --rule: #e6e3dc;
   --primary: #1b1b1c;
   --on-primary: #f6f5f2;
   --danger: #b0352b;
@@ -22,6 +23,7 @@
   --faint: #626265;
   --line: #2b2b2d;
   --soft: #232325;
+  --rule: #2a2a2c;
   --primary: #efeeea;
   --on-primary: #111111;
   --danger: #e0796f;
@@ -36,6 +38,7 @@
     --faint: #626265;
     --line: #2b2b2d;
     --soft: #232325;
+  --rule: #2a2a2c;
     --primary: #efeeea;
     --on-primary: #111111;
     --danger: #e0796f;
@@ -44,7 +47,10 @@
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; background: var(--bg); color: var(--ink); touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
+/* 横にずれないようにする（縦のスクロールだけ許可） */
+html, body { overflow-x: hidden; overscroll-behavior-x: none; touch-action: pan-y; }
+main { overflow-x: clip; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
   font-size: 16px;
@@ -91,14 +97,23 @@ main { max-width: 640px; margin: 0 auto; padding-bottom: calc(var(--tabbar-h) + 
 .tab-label { font-size: 10.5px; font-weight: 600; letter-spacing: .02em; }
 
 /* ---------- ジャーナル ---------- */
-.editor { min-height: 38vh; }
+.editor {
+  --lh: 32px;
+  position: relative; background: var(--paper); border: 1px solid var(--line); border-radius: 18px;
+  padding: 10px 18px 6px 30px; box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+}
+/* ノートの左の余白線 */
+.editor::before { content: ''; position: absolute; top: 0; bottom: 0; left: 20px; width: 1px; background: var(--rule); }
 .editor textarea {
-  display: block; width: 100%; min-height: 38vh; resize: none; overflow: hidden;
-  border: 0; outline: none; background: transparent; padding: 0;
-  font-size: 17px; line-height: 1.85; letter-spacing: .01em;
+  display: block; width: 100%; min-height: calc(var(--lh) * 11); resize: none; overflow: hidden;
+  border: 0; outline: none; padding: 0; margin: 0;
+  font-size: 17px; line-height: var(--lh); letter-spacing: .01em;
+  /* 罫線（文字と一緒に流れる） */
+  background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--lh) - 1px), var(--rule) calc(var(--lh) - 1px), var(--rule) var(--lh));
+  background-attachment: local;
 }
 .editor textarea::placeholder { color: var(--faint); }
-.editor-foot { display: flex; align-items: center; justify-content: space-between; min-height: 34px; margin-top: 6px; border-top: 1px solid var(--line); padding-top: 4px; }
+.editor-foot { display: flex; align-items: center; justify-content: space-between; min-height: 34px; }
 .save-state { font-size: 12px; color: var(--faint); transition: opacity .2s; }
 .menu-wrap { position: relative; }
 .menu-bg { position: fixed; inset: 0; z-index: 19; }
