@@ -314,3 +314,27 @@ main { max-width: 640px; margin: 0 auto; padding-bottom: calc(var(--tabbar-h) + 
 .bulk-title { flex: 1; min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
 .bulk-title small { display: block; font-size: 12px; color: var(--faint); }
 .bulk-row select { height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); -webkit-appearance: none; appearance: none; }
+
+/* 書く／整理 の切り替え */
+.mode-switch { margin: -4px 0 12px; }
+.mode-switch button { height: 32px; font-size: 13px; }
+
+/* 整理ビュー */
+.organize { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px 6px; }
+.themes { margin-bottom: 6px; }
+.org-sec { margin-bottom: 14px; }
+.org-sec h3 { margin: 6px 0 6px; font-size: 12px; font-weight: 600; color: var(--sub); letter-spacing: .06em; }
+.org-sec ul { list-style: none; margin: 0; padding: 0; }
+.org-sec li { position: relative; padding: 7px 0 7px 16px; border-bottom: 1px solid var(--rule); }
+.org-sec li:last-child { border-bottom: 0; }
+.org-sec li::before { content: ''; position: absolute; left: 2px; top: 17px; width: 5px; height: 5px; border-radius: 50%; background: var(--ink); }
+.org-sec li.ignored { color: var(--faint); }
+.org-text { display: block; font-size: 15.5px; line-height: 1.6; }
+.org-meta { display: block; font-size: 12px; color: var(--sub); }
+.link { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; font-size: 12px; }
+
+/* 文章を整える（見比べ） */
+.modal.tidy { max-width: 560px; max-height: 80vh; display: flex; flex-direction: column; }
+.tidy-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; overflow: auto; margin-bottom: 14px; min-height: 0; }
+.tidy-label { font-size: 11px; color: var(--sub); margin-bottom: 4px; }
+.tidy-cols pre { margin: 0; padding: 10px; background: var(--bg); border-radius: 10px; font-family: inherit; font-size: 13px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }

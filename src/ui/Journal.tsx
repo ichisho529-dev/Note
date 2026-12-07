@@ -3,8 +3,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { db, dayFromId, dayId, deletePage, restorePage, savePage, type Decision, type Item, type Page } from '../db';
 import { candidatesFor } from '../review';
+import { organizeText, SECTION_LABEL } from '../organize';
+import { GROWTH_LABEL, KIND_LABEL } from '../pipeline/extract';
+import { tidyText } from '../pipeline/tidy';
 import { Empty, PageCard, PageHead } from './components';
-import { WD_LONG } from './format';
+import { relativeDay, WD_LONG } from './format';
 import { ask, go, toast, useLive, useSettings, useToday } from './hooks';
 import { IconCalendarJump, IconChevron, IconMore, IconSearch, IconSpark } from './icons';
 
@@ -17,6 +20,7 @@ export function Journal({ id, focus = false }: { id?: string; focus?: boolean })
   const isToday = pageId === todayId;
   const d = dayFromId(pageId);
   const [text, setText] = useState<string | null>(null); // 保存済みの本文（解析に使う）
+  const [mode, setMode] = useState<'write' | 'organize'>('write');
 
   return (
     <div class="page journal">
@@ -45,7 +49,21 @@ export function Journal({ id, focus = false }: { id?: string; focus?: boolean })
           </>
         }
       />
-      <Editor key={pageId} pageId={pageId} autoFocus={focus} onSaved={setText} onDeleted={() => !isToday && go('')} />
+      {!!text?.trim() && (
+        <div class="segmented mode-switch" role="tablist" aria-label="表示">
+          <button role="tab" aria-selected={mode === 'write'} class={mode === 'write' ? 'on' : ''} onClick={() => setMode('write')}>
+            書く
+          </button>
+          <button role="tab" aria-selected={mode === 'organize'} class={mode === 'organize' ? 'on' : ''} onClick={() => setMode('organize')}>
+            整理
+          </button>
+        </div>
+      )}
+      {mode === 'organize' && text?.trim() ? (
+        <Organize pageId={pageId} text={text} />
+      ) : (
+        <Editor key={pageId} pageId={pageId} autoFocus={focus} onSaved={setText} onDeleted={() => !isToday && go('')} />
+      )}
       {text !== null && <Findings pageId={pageId} text={text} />}
       {isToday && <TodayLine now={now} />}
       {isToday && <PastPages todayId={todayId} />}
@@ -118,6 +136,24 @@ function Editor({ pageId, autoFocus, onSaved, onDeleted }: { pageId: string; aut
     timer.current = setTimeout(flush, 500);
   };
 
+  const [preview, setPreview] = useState<string | null>(null);
+  const openTidy = async () => {
+    setMenu(false);
+    const next = tidyText(latest.current);
+    if (next === latest.current) {
+      toast('もう整っています');
+      return;
+    }
+    setPreview(next);
+  };
+  const applyTidy = async () => {
+    const before = latest.current;
+    onInput(preview!);
+    setPreview(null);
+    await flush();
+    toast('文章を整えました', { label: '元に戻す', run: () => { onInput(before); flush(); } });
+  };
+
   const remove = async () => {
     setMenu(false);
     await flush();
@@ -151,6 +187,7 @@ function Editor({ pageId, autoFocus, onSaved, onDeleted }: { pageId: string; aut
               <>
                 <span class="menu-bg" onClick={() => setMenu(false)} />
                 <span class="send-menu">
+                  <button onClick={openTidy}>文章を整える</button>
                   <button class="danger-text" onClick={remove}>
                     このページを削除
                   </button>
@@ -160,6 +197,84 @@ function Editor({ pageId, autoFocus, onSaved, onDeleted }: { pageId: string; aut
           </span>
         )}
       </div>
+      {preview !== null && (
+        <div class="modal-bg" onClick={() => setPreview(null)}>
+          <div class="modal tidy" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <p>
+              <b>文章を整えます</b>
+              <br />
+              <small class="help">1文ごとに改行し、余分な空白や記号をそろえます。言葉は変えません。</small>
+            </p>
+            <div class="tidy-cols">
+              <div>
+                <div class="tidy-label">いま</div>
+                <pre>{latest.current}</pre>
+              </div>
+              <div>
+                <div class="tidy-label">整えたあと</div>
+                <pre>{preview}</pre>
+              </div>
+            </div>
+            <div class="modal-actions">
+              <button class="btn ghost" onClick={() => setPreview(null)}>
+                やめる
+              </button>
+              <button class="btn primary" onClick={applyTidy}>
+                整える
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** 整理ビュー: その日のページを分けて見せる（表示だけ。文章は変えない） */
+function Organize({ pageId, text }: { pageId: string; text: string }) {
+  const decisions = useLive(() => db.decisions.where('pageId').equals(pageId).toArray(), [pageId], [] as Decision[]);
+  const o = useMemo(() => organizeText(text, candidatesFor(pageId, text)), [pageId, text]);
+  const status = new Map(decisions.map((x) => [x.key, x.status]));
+  const when = (c: NonNullable<(typeof o.sections)[number]['lines'][number]['candidate']>) => {
+    const d = c.date?.start;
+    if (!d) return '';
+    const day = relativeDay(d)?.split(' ')[0] ?? `${d.getMonth() + 1}/${d.getDate()}`;
+    const t = c.date!.hasTime ? ` ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}` : '';
+    return `${day}${t}${c.date!.partOfDay ? ` · ${c.date!.partOfDay}` : ''}`;
+  };
+  return (
+    <div class="organize">
+      {o.themes.length > 0 && (
+        <div class="chips themes">
+          {o.themes.map((g) => (
+            <span class="chip static">{GROWTH_LABEL[g]}</span>
+          ))}
+        </div>
+      )}
+      {o.sections.map((sec) => (
+        <section class="org-sec">
+          <h3>{SECTION_LABEL[sec.key]}</h3>
+          <ul>
+            {sec.lines.map((l) => {
+              const c = l.candidate;
+              const st = c ? status.get(c.key) : undefined;
+              return (
+                <li class={st === 'ignored' ? 'ignored' : ''}>
+                  <span class="org-text">{l.text}</span>
+                  {c && (
+                    <span class="org-meta">
+                      {KIND_LABEL[c.kind]}
+                      {when(c) && ` · ${when(c)}`}
+                      {' · '}
+                      {st === 'approved' ? '承認済み' : st === 'ignored' ? '無視' : <button class="link" onClick={() => go(`review/${pageId}`)}>未確認</button>}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }
