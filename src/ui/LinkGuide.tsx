@@ -125,7 +125,9 @@ const BLOCKS: Record<Target, { title: string; desc: string; action: string; fiel
     action: '新規リマインダー',
     fields: [
       <ItemVar field="リマインダー（タイトル）" keyName="title" />,
-      <><kbd>さらに表示</kbd> → <kbd>通知</kbd> を「時刻」に → 日時の欄で <ItemVar field="日時" keyName="remind" /></>,
+      <>
+        通知の日時は文字のままだと「通知時刻は無効です」になるので、日付に変換してから入れます: 繰り返しの中（<kbd>新規リマインダー</kbd> より上）に <kbd>辞書の値を取得</kbd> を追加して「辞書」を <kbd>繰り返し項目</kbd>、キーを <code>remind</code> に → その下に <kbd>入力から日付を取得</kbd> を追加（入力が「辞書の値」になっていればOK）→ <kbd>新規リマインダー</kbd> の通知の日時の欄に、その結果の <kbd>日付</kbd> を入れる
+      </>,
       <>（任意）<ItemVar field="メモ" keyName="notes" /></>,
     ],
   },
