@@ -112,9 +112,9 @@ const BLOCKS: Record<Target, { title: string; desc: string; action: string; fiel
   calendar: {
     title: 'カレンダー',
     desc: '時刻のある予定を「カレンダー」に登録',
-    action: '新規イベントを追加',
+    action: '新規予定',
     fields: [
-      <ItemVar field="イベント（タイトル）" keyName="title" />,
+      <ItemVar field="予定（タイトル）" keyName="title" />,
       <ItemVar field="開始日" keyName="start" />,
       <ItemVar field="終了日" keyName="end" />,
     ],
@@ -122,7 +122,7 @@ const BLOCKS: Record<Target, { title: string; desc: string; action: string; fiel
   reminder: {
     title: 'リマインダー',
     desc: 'タスクや終日の予定を、通知つきで「リマインダー」に登録',
-    action: '新規リマインダーを追加',
+    action: '新規リマインダー',
     fields: [
       <ItemVar field="リマインダー（タイトル）" keyName="title" />,
       <><kbd>さらに表示</kbd> → <kbd>通知</kbd> を「時刻」に → 日時の欄で <ItemVar field="日時" keyName="remind" /></>,
@@ -159,6 +159,8 @@ function Block({ target, n }: { target: Target; n: number }) {
         </li>
         <li>
           <kbd>{b.action}</kbd> を追加して、<kbd>繰り返しの終了</kbd> より<b>上</b>（繰り返しの中）に入れる
+          <br />
+          <small class="help">※ iOS のバージョンによって名前が少し違います（以前は「{b.action === '新規予定' ? '新規イベントを追加' : b.action === '新規リマインダー' ? '新規リマインダーを追加' : 'アラームを作成'}」）。アイコンが{b.title === 'アラーム' ? '時計' : b.title}のものを選んでください</small>
         </li>
         {b.fields.map((f) => (
           <li>{f}</li>
